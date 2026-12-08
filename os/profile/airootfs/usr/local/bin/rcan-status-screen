@@ -1,0 +1,245 @@
+#!/usr/bin/env bash
+# RCAN Games OS - diagnostic status screen (Module 2)
+#
+# This is the session client that runs when RCAN Games Hub is missing or when
+# the Hub crash-looped. It is a plain terminal UI on the session VT: no
+# desktop, no shell, no file manager.
+#
+# It is NOT the RCAN Games Hub. Module 3 replaces it with the graphical Hub.
+# It exists so that an unmodified iso built from modules 1-2 is testable on
+# real hardware and so that a broken Hub produces a readable diagnosis instead
+# of a black screen.
+#
+# Keyboard only (R/L/P/B/q). Gamepad navigation arrives with the Hub.
+
+set -uo pipefail
+
+export RCAN_LOG_TAG="rcan-status"
+
+# shellcheck source=/usr/local/lib/rcan/common.sh
+. /usr/local/lib/rcan/common.sh
+# shellcheck source=/usr/local/lib/rcan/gamescope.sh
+. /usr/local/lib/rcan/gamescope.sh
+
+MODE="normal"
+REPORT_ONLY=0
+
+usage() {
+    cat <<'EOF'
+Usage: rcan-status-screen [--missing-hub|--crash-loop|--report]
+
+  --missing-hub   shown when /usr/local/bin/rcan-hub does not exist
+  --crash-loop    shown after the session restarted too many times
+  --report        print the diagnostic report to stdout and exit (no UI)
+EOF
+}
+
+while (( $# )); do
+    case "$1" in
+        --missing-hub) MODE="missing-hub" ;;
+        --crash-loop)  MODE="crash-loop" ;;
+        --report)      REPORT_ONLY=1 ;;
+        -h|--help)     usage; exit 0 ;;
+        *)             rcan_warn "ignoring unknown argument: $1" ;;
+    esac
+    shift
+done
+
+rcan_report() {
+    local mem_avail mem_total
+    mem_avail="$(rcan_mem_available_mb)"
+    mem_total="$(rcan_mem_total_mb)"
+
+    printf 'version=%s\n' "$(rcan_version_string)"
+    printf 'mode=%s\n' "$MODE"
+    printf 'platform=%s\n' "$(rcan_is_live && echo live || echo installed)"
+    printf 'kernel=%s\n' "$(uname -r)"
+    printf 'rootfs=%s\n' "$(rcan_root_state)"
+    printf 'memory_total_mb=%s\n' "$mem_total"
+    printf 'memory_available_mb=%s\n' "$mem_avail"
+    printf 'gpu=%s\n' "$(rcan_gpu_summary)"
+    printf 'gamescope=%s\n' "$(rcan_gs_version)"
+    printf 'controllers=%s\n' "$(rcan_controller_count)"
+    printf 'audio=%s\n' "$(rcan_audio_state)"
+    printf 'network=%s\n' "$(rcan_network_state)"
+    printf 'security=%s\n' "$(rcan_security_state_line)"
+    if [[ -r /run/rcan/session/last-exit ]]; then
+        printf 'last_exit=%s\n' "$(cat /run/rcan/session/last-exit)"
+    fi
+}
+
+if (( REPORT_ONLY )); then
+    rcan_report
+    exit 0
+fi
+
+if [[ ! -t 0 || ! -t 1 ]]; then
+    rcan_err "not attached to a terminal; use --report instead"
+    rcan_report
+    exit 1
+fi
+
+RCAN_ACCENT=$'\033[1;31m'
+RCAN_BOLD=$'\033[1m'
+RCAN_DIM=$'\033[2m'
+RCAN_RESET=$'\033[0m'
+
+cleanup() {
+    printf '%s' "$RCAN_RESET"
+    printf '\033[?25h'   # restore cursor
+    clear
+}
+trap cleanup EXIT INT TERM
+
+print_header() {
+    local cols="${COLUMNS:-80}"
+    (( cols < 60 )) && cols=60
+    printf '%s' "$RCAN_ACCENT"
+    printf '  %s\n' "RCAN GAMES OS"
+    printf '%s' "$RCAN_RESET"
+    printf '%s' "$RCAN_DIM"
+    printf '  %*s\n' "$(( cols - 4 ))" '' | tr ' ' '-'
+    printf '%s' "$RCAN_RESET"
+}
+
+print_mode_banner() {
+    case "$MODE" in
+        missing-hub)
+            printf '%s  RCAN Games Hub is not installed on this image.%s\n\n' "$RCAN_BOLD" "$RCAN_RESET"
+            printf '  The session layer is running, but there is no UI to start.\n'
+            printf '  This is expected for an ISO built from Module 1 + Module 2 only.\n'
+            printf '  Module 3 installs /usr/local/bin/rcan-hub.\n\n'
+            ;;
+        crash-loop)
+            printf '%s  %s\n' "$RCAN_ACCENT" "RCAN Games Hub keeps crashing. Automatic restarts stopped."
+            printf '%s\n\n' "$RCAN_RESET"
+            printf '  Check the last errors below, then press R to try once more.\n\n'
+            ;;
+        *)
+            printf '  Session status\n\n'
+            ;;
+    esac
+}
+
+draw() {
+    local mem_avail mem_total
+    mem_avail="$(rcan_mem_available_mb)"
+    mem_total="$(rcan_mem_total_mb)"
+
+    printf '\033[?25l'   # hide cursor
+    printf '\033[H\033[2J'
+
+    print_header
+    print_mode_banner
+
+    printf '  %splatform%s      %s\n' "$RCAN_BOLD" "$RCAN_RESET" "$(rcan_is_live && echo 'live media' || echo 'installed system')"
+    printf '  %sversion%s       %s\n' "$RCAN_BOLD" "$RCAN_RESET" "$(rcan_version_string)"
+    printf '  %skernel%s        %s\n' "$RCAN_BOLD" "$RCAN_RESET" "$(uname -r)"
+    printf '  %sroot fs%s       %s\n' "$RCAN_BOLD" "$RCAN_RESET" "$(rcan_root_state)"
+    printf '  %smemory%s        %s MiB available / %s MiB total\n' "$RCAN_BOLD" "$RCAN_RESET" "$mem_avail" "$mem_total"
+    printf '  %sgpu%s           %s\n' "$RCAN_BOLD" "$RCAN_RESET" "$(rcan_gpu_summary)"
+    printf '  %sgamescope%s     %s\n' "$RCAN_BOLD" "$RCAN_RESET" "$(rcan_gs_version)"
+    printf '  %scontrollers%s   %s detected\n' "$RCAN_BOLD" "$RCAN_RESET" "$(rcan_controller_count)"
+    printf '  %saudio%s         %s\n' "$RCAN_BOLD" "$RCAN_RESET" "$(rcan_audio_state)"
+    printf '  %snetwork%s       %s\n' "$RCAN_BOLD" "$RCAN_RESET" "$(rcan_network_state)"
+    printf '  %ssecurity%s      %s\n' "$RCAN_BOLD" "$RCAN_RESET" "$(rcan_security_state_line)"
+    printf '\n'
+
+    printf '  %sMost recent session errors%s\n' "$RCAN_BOLD" "$RCAN_RESET"
+    if rcan_have journalctl; then
+        journalctl -b --no-pager -o cat -n 6 -p warning 2>/dev/null \
+            | sed -e 's/^/    /' -e 's/\r//g' | cut -c1-160 || true
+    else
+        printf '    journalctl not available\n'
+    fi
+
+    if [[ -r /run/rcan/session/last-exit ]]; then
+        printf '\n  %slast exit%s  %s\n' "$RCAN_BOLD" "$RCAN_RESET" "$(cat /run/rcan/session/last-exit)"
+    fi
+
+    printf '\n'
+    if [[ -n "${RCAN_PENDING_ACTION:-}" ]]; then
+        printf '  %sPress %s again within 3 seconds to confirm.%s\n' "$RCAN_ACCENT" "$RCAN_PENDING_ACTION" "$RCAN_RESET"
+    else
+        printf '  [R] retry session   [L] full log   [P] power off   [B] reboot   [Q] retry\n'
+    fi
+}
+
+show_logs() {
+    printf '\033[H\033[2J'
+    printf '%s' "$RCAN_BOLD"
+    printf '  RCAN boot log (journalctl -b)\n'
+    printf '%s' "$RCAN_RESET"
+    if rcan_have journalctl; then
+        journalctl -b --no-pager -o short-iso 2>/dev/null | tail -n 40 | cut -c1-200
+    else
+        printf '  journalctl is not available.\n'
+    fi
+    printf '\n  Press any key to return.\n'
+    read -r -s -n1 || true
+}
+
+power_action() {
+    local action="$1"
+    rcan_log "power action requested from status screen: $action"
+    if rcan_have systemctl; then
+        systemctl "$action" && return 0
+    fi
+    # Fallback for the (unlikely) case where systemd is not PID 1.
+    if [[ "$action" == "poweroff" ]] && rcan_have poweroff; then
+        poweroff
+        return 0
+    fi
+    rcan_err "could not perform '$action'"
+    return 1
+}
+
+main_loop() {
+    local key="" pending="" pending_until=0 action=""
+    while :; do
+        draw
+        # 1 s timeout refreshes the clock/memory line and expires confirmations.
+        if read -r -s -n1 -t 1 key; then
+            case "$key" in
+                r|R|q|Q)
+                    return 0
+                    ;;
+                l|L)
+                    show_logs
+                    ;;
+                p|P|b|B)
+                    action="poweroff"
+                    [[ "$key" == "b" || "$key" == "B" ]] && action="reboot"
+                    if [[ "$pending" == "$action" ]] && (( SECONDS <= pending_until )); then
+                        power_action "$action" || true
+                        pending=""
+                        RCAN_PENDING_ACTION=""
+                    else
+                        pending="$action"
+                        pending_until=$(( SECONDS + 3 ))
+                        if [[ "$action" == "reboot" ]]; then
+                            RCAN_PENDING_ACTION="B"
+                        else
+                            RCAN_PENDING_ACTION="P"
+                        fi
+                    fi
+                    ;;
+            esac
+            if [[ -n "$pending" ]] && (( SECONDS > pending_until )); then
+                pending=""
+            fi
+            if [[ -z "$pending" ]]; then
+                RCAN_PENDING_ACTION=""
+            fi
+        else
+            if [[ -n "$pending" ]] && (( SECONDS > pending_until )); then
+                pending=""
+                RCAN_PENDING_ACTION=""
+            fi
+        fi
+    done
+    return 0
+}
+
+main_loop
+exit 0

@@ -1,0 +1,96 @@
+# vim:syntax=apparmor
+# RCAN Games OS - AppArmor profile for RCAN Games Hub (Module 2)
+#
+# Scope: the Hub is the only long-running process that talks to the network and
+# renders untrusted content (store art, game names, xCloud pages). It is
+# confined; the store clients and games it starts are NOT confined by this
+# profile (they are launched through rcan-launch, see below), because Steam,
+# Heroic and Proton need a far larger surface than a UI.
+#
+# What this profile enforces:
+#   - no writes outside the player's home, /run/rcan, /tmp and the UI state dir
+#   - no read access to /etc/shadow, /etc/sudoers, /root, /boot, the kernel
+#     image or the update signing keys
+#   - read-only access to the system (/usr is not writable)
+#
+# rcangames 0.1
+
+abi <abi/4.0>,
+include <tunables/global>
+
+profile rcan-hub /usr/local/bin/rcan-hub flags=(attach_disconnected,mediate_deleted) {
+  include <abstractions/base>
+  include <abstractions/fonts>
+  include <abstractions/nameservice>
+  include <abstractions/audio>
+  include <abstractions/wayland>
+
+  # --- own binary and resources -------------------------------------------
+  /usr/local/bin/rcan-hub mr,
+  /usr/local/lib/rcan/*.sh r,
+  /usr/local/share/rcan/** r,
+  /opt/rcan/** r,
+  /etc/rcan/** r,
+
+  # --- graphics and input -------------------------------------------------
+  /dev/dri/** rw,
+  /dev/input/** r,
+  /dev/hidraw* rw,
+  /sys/class/drm/** r,
+  /sys/class/input/** r,
+  /sys/devices/** r,
+  /proc/meminfo r,
+  /proc/stat r,
+  /proc/cpuinfo r,
+  /proc/loadavg r,
+  /proc/uptime r,
+  /proc/sys/vm/max_map_count r,
+  /usr/share/vulkan/** r,
+  /usr/share/glvnd/** r,
+  /etc/vulkan/** r,
+  /etc/drirc r,
+
+  # --- runtime ------------------------------------------------------------
+  /run/udev/data/* r,
+  /run/rcan/** rw,
+  owner /run/user/*/ rw,
+  owner /run/user/*/** rw,
+  /tmp/** rwk,
+
+  # --- player data --------------------------------------------------------
+  owner /home/gamer/ rw,
+  owner /home/gamer/** rwk,
+
+  # --- launching the allow-listed store clients --------------------------
+  # rcan-launch is the only executable the Hub may spawn, and it runs
+  # unconfined because it re-checks the allow-list and starts the store under
+  # its own module-4 sandbox profile.
+  /usr/local/bin/rcan-launch ux,
+
+  # Power actions and network control do NOT go through exec: Module 3 routes
+  # them over D-Bus (org.freedesktop.login1 / org.freedesktop.NetworkManager),
+  # which the profile below allows for the session bus only.
+
+  # --- network ------------------------------------------------------------
+  network inet stream,
+  network inet6 stream,
+  network netlink raw,
+
+  # --- explicit denials (defence in depth, deny wins over any allow above) --
+  deny /etc/shadow r,
+  deny /etc/gshadow r,
+  deny /etc/sudoers r,
+  deny /etc/sudoers.d/** r,
+  deny /etc/ssh/** r,
+  deny /root/** rwkl,
+  deny /boot/** rw,
+  deny /usr/lib/rcan/** rw,
+  deny /etc/systemd/** w,
+  deny /usr/lib/systemd/** w,
+  deny /opt/rcan/keys/** r,
+  deny /var/lib/rcan/updates/** r,
+  deny ptrace,
+  deny mount,
+  deny umount,
+  deny /sys/kernel/security/** rw,
+}

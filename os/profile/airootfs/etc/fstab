@@ -1,0 +1,20 @@
+# /etc/fstab - RCAN Games OS
+#
+# The live image mounts its root filesystem from the squashfs image and does
+# not use this file. On an installed system (Module 5) the installer creates
+# these two data partitions and keeps this file in sync:
+#
+#   RCAN_HOME   /home/gamer    user data: game prefixes, saves, screenshots
+#   RCAN_STATE  /var/lib/rcan  system state: update slots, rollback journal
+#
+# Both entries use nofail: a missing data partition must never stop the
+# machine from booting into the Hub. When RCAN_HOME is absent the home
+# directory is created inside the volatile overlay and the session reports
+# "EPHEMERAL HOME" on the status screen.
+#
+# <file system>   <dir>            <type>  <options>                                                <dump> <pass>
+LABEL=RCAN_HOME   /home/gamer      ext4    nofail,rw,nodev,nosuid,x-systemd.device-timeout=5s        0      2
+LABEL=RCAN_STATE  /var/lib/rcan    ext4    nofail,rw,nodev,nosuid,x-systemd.device-timeout=5s        0      2
+
+# Swap is deliberately not configured. RCAN Games OS targets machines with
+# 32 GB of RAM; zram is offered as an opt-in in RCAN Performance (Module 3).

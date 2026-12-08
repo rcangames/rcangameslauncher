@@ -1,0 +1,4 @@
+# RCAN Games OS - locales generated at build time.
+# Only UTF-8 locales are enabled; the Hub runs in RCAN_UI_LANG (Module 3).
+en_US.UTF-8 UTF-8
+tr_TR.UTF-8 UTF-8

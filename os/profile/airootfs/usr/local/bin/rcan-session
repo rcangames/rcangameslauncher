@@ -1,0 +1,199 @@
+#!/usr/bin/env bash
+# RCAN Games OS - game session supervisor (Module 2)
+#
+# Started by greetd as the "gamer" user on tty1. It owns the whole user
+# experience:
+#
+#   greetd -> rcan-session -> gamescope -> RCAN Games Hub
+#
+# Responsibilities
+#   1. prepare a sane Wayland/gamescope environment as a non-root user
+#   2. bring up the per-user audio stack (PipeWire/WirePlumber)
+#   3. build gamescope arguments from the installed binary's real options
+#   4. restart the Hub when it dies, with exponential backoff
+#   5. stop retrying and show a recovery screen after a crash loop
+#
+# This script must never run as root (verify with `ps -o user` on a live box).
+
+set -uo pipefail
+
+export RCAN_LOG_TAG="rcan-session"
+
+# shellcheck source=/usr/local/lib/rcan/common.sh
+. /usr/local/lib/rcan/common.sh
+# shellcheck source=/usr/local/lib/rcan/gamescope.sh
+. /usr/local/lib/rcan/gamescope.sh
+
+# ---- defaults (overridden by /etc/rcan/session.conf) -----------------------
+export RCAN_HUB="/usr/local/bin/rcan-hub"
+export RCAN_DISPLAY_WIDTH=0
+export RCAN_DISPLAY_HEIGHT=0
+export RCAN_REFRESH_RATE=0
+export RCAN_ADAPTIVE_SYNC="auto"
+export RCAN_HDR="auto"
+export RCAN_SCALER="none"
+export RCAN_GAMESCOPE_BACKEND="auto"
+export RCAN_MAX_FAILURES=5
+export RCAN_QUICK_EXIT_SECONDS=15
+export RCAN_BACKOFF_MIN=2
+export RCAN_BACKOFF_MAX=30
+
+if [[ -r /etc/rcan/session.conf ]]; then
+    # shellcheck disable=SC1091
+    . /etc/rcan/session.conf
+fi
+
+rcan_prepare_env() {
+    export HOME="${HOME:-/home/gamer}"
+    export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+
+    if [[ ! -d "$XDG_RUNTIME_DIR" ]]; then
+        mkdir -p "$XDG_RUNTIME_DIR" || rcan_die "cannot create $XDG_RUNTIME_DIR"
+        chmod 700 "$XDG_RUNTIME_DIR"
+    fi
+
+    export XDG_SESSION_TYPE="wayland"
+    export XDG_SESSION_DESKTOP="rcan-games"
+    export XDG_CURRENT_DESKTOP="rcan-games"
+    export XDG_CONFIG_HOME="${HOME}/.config"
+    export XDG_DATA_HOME="${HOME}/.local/share"
+    export XDG_CACHE_HOME="${HOME}/.cache"
+    export XDG_STATE_HOME="${HOME}/.local/state"
+    export PATH="/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin"
+
+    # A stray DISPLAY from the caller must never leak into the embedded
+    # session: gamescope would try to become a nested client of that display.
+    unset DISPLAY
+
+    # Nested testing keeps WAYLAND_DISPLAY on purpose (RCAN_NESTED=1).
+    if [[ "${RCAN_NESTED:-0}" != "1" ]]; then
+        unset WAYLAND_DISPLAY
+    fi
+
+    # Logind exports this for the seat; make sure DRM/input sessions work even
+    # if the parent did not pass it on.
+    if [[ -z "${XDG_SEAT:-}" ]]; then
+        export XDG_SEAT="seat0"
+    fi
+}
+
+# PipeWire runs as a systemd user unit. When pam_systemd started a user
+# manager (the normal case) that is enough; otherwise fall back to starting
+# the daemons directly so a game never ends up without audio.
+rcan_start_audio_stack() {
+    if ! rcan_have pipewire; then
+        rcan_warn "PipeWire is not installed; audio will be missing"
+        return 0
+    fi
+
+    if rcan_have systemctl && systemctl --user show-environment >/dev/null 2>&1; then
+        if systemctl --user start pipewire.socket pipewire-pulse.socket wireplumber.service 2>/dev/null; then
+            rcan_log "user audio units started via systemd --user"
+            return 0
+        fi
+        rcan_warn "systemd --user is available but the audio units failed to start"
+    else
+        rcan_warn "no user systemd manager (pam_systemd inactive); starting audio directly"
+    fi
+
+    if ! pgrep -x pipewire >/dev/null 2>&1; then
+        setsid pipewire >/dev/null 2>&1 &
+        rcan_log "started pipewire directly (pid $!)"
+    fi
+    if rcan_have wireplumber && ! pgrep -x wireplumber >/dev/null 2>&1; then
+        setsid wireplumber >/dev/null 2>&1 &
+        rcan_log "started wireplumber directly (pid $!)"
+    fi
+    if rcan_have pipewire-pulse && ! pgrep -x pipewire-pulse >/dev/null 2>&1; then
+        setsid pipewire-pulse >/dev/null 2>&1 &
+        rcan_log "started pipewire-pulse directly (pid $!)"
+    fi
+}
+
+# Runs one session client. The status screen is a real fallback, not a
+# placeholder: it tells the operator what is missing and offers retry, power
+# off and reboot.
+rcan_run_client() {
+    if [[ -x "$RCAN_HUB" ]]; then
+        if ! rcan_gs_build_args; then
+            return 1
+        fi
+        rcan_log "gamescope ${RCAN_GS_ARGS[*]} -- $RCAN_HUB"
+        gamescope "${RCAN_GS_ARGS[@]}" -- "$RCAN_HUB"
+        return $?
+    fi
+
+    rcan_warn "RCAN Games Hub is not installed at $RCAN_HUB"
+    if [[ -x /usr/local/bin/rcan-status-screen ]]; then
+        /usr/local/bin/rcan-status-screen --missing-hub
+        return $?
+    fi
+    rcan_err "no session client available (neither hub nor status screen)"
+    return 127
+}
+
+rcan_supervise() {
+    local failures=0 rc=0 started=0 elapsed=0 backoff=0 i=0
+    local state_dir="/run/rcan/session"
+
+    mkdir -p "$state_dir" 2>/dev/null || rcan_warn "cannot create $state_dir"
+
+    while :; do
+        started=$SECONDS
+        rcan_run_client
+        rc=$?
+        elapsed=$(( SECONDS - started ))
+
+        if (( rc == 0 )); then
+            rcan_log "session client exited cleanly after ${elapsed}s; ending session"
+            printf 'clean rc=0 elapsed=%d\n' "$elapsed" > "$state_dir/last-exit" 2>/dev/null || true
+            return 0
+        fi
+
+        if (( elapsed < RCAN_QUICK_EXIT_SECONDS )); then
+            failures=$(( failures + 1 ))
+        else
+            failures=0
+        fi
+
+        printf 'crash rc=%d elapsed=%d failures=%d\n' "$rc" "$elapsed" "$failures" \
+            > "$state_dir/last-exit" 2>/dev/null || true
+
+        rcan_err "session client failed rc=$rc after ${elapsed}s (quick failures ${failures}/${RCAN_MAX_FAILURES})"
+
+        if (( failures >= RCAN_MAX_FAILURES )); then
+            rcan_err "crash loop detected; switching to the recovery screen instead of restarting forever"
+            if [[ -x /usr/local/bin/rcan-status-screen ]]; then
+                /usr/local/bin/rcan-status-screen --crash-loop
+            fi
+            # The user had to acknowledge the screen; start counting again.
+            failures=0
+        fi
+
+        backoff=$RCAN_BACKOFF_MIN
+        i=1
+        while (( i < failures && backoff < RCAN_BACKOFF_MAX )); do
+            backoff=$(( backoff * 2 ))
+            i=$(( i + 1 ))
+        done
+        (( backoff > RCAN_BACKOFF_MAX )) && backoff=$RCAN_BACKOFF_MAX
+
+        rcan_log "restarting session client in ${backoff}s"
+        sleep "$backoff"
+    done
+}
+
+main() {
+    if rcan_is_root; then
+        rcan_die "the game session must never run as root"
+    fi
+
+    rcan_prepare_env
+    rcan_log "session start: user=$(id -un) uid=$(id -u) gamescope=$(rcan_gs_version) hub=$RCAN_HUB"
+    rcan_start_audio_stack
+    rcan_supervise
+    rcan_log "session finished"
+    return 0
+}
+
+main "$@"

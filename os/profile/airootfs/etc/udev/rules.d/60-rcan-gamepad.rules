@@ -1,0 +1,17 @@
+# RCAN Games OS - controller access for the local active session
+#
+# TAG+="uaccess" makes systemd-logind apply an ACL for the user of the active
+# seat, which is how the Hub (running as "gamer") gets access to a controller
+# that was plugged in after boot. The same tag keeps 32-bit Wine/Proton
+# clients working, because they inherit the ACL from the session user.
+
+# Generic joystick/gamepad event nodes
+KERNEL=="event*", SUBSYSTEM=="input", ENV{ID_INPUT_JOYSTICK}=="1", TAG+="uaccess", MODE="0660"
+
+# Legacy joydev nodes (some older titles and Unity games use /dev/input/js*)
+KERNEL=="js*", SUBSYSTEM=="input", TAG+="uaccess", MODE="0660"
+
+# Bluetooth HID gamepads appear on a delayed hidraw node; keep them usable
+SUBSYSTEM=="hidraw", KERNEL=="hidraw*", ATTRS{name}=="*[Ss]ony*", TAG+="uaccess"
+SUBSYSTEM=="hidraw", KERNEL=="hidraw*", ATTRS{name}=="*[Xx]box*", TAG+="uaccess"
+SUBSYSTEM=="hidraw", KERNEL=="hidraw*", ATTRS{name}=="*[Nn]intendo*", TAG+="uaccess"

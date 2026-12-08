@@ -1,0 +1,37 @@
+// RCAN Games OS - polkit lockdown policy
+//
+// Default posture: the player account may do nothing through polkit.
+// The only exceptions are the power actions the Hub and the diagnostic status
+// screen need; every other action (package installation, service management,
+// disk operations, network configuration, ...) returns NO for gamer and
+// requires admin authentication from a wheel user in a recovery session.
+//
+// polkit rules run in the polkitd JavaScript engine. "return" ends evaluation
+// of the rule for this action: the first rule that returns a value decides.
+
+polkit.addRule(function(action, subject) {
+    if (subject.user !== "gamer") {
+        // Repair/maintenance accounts (wheel) keep the normal admin flow.
+        if (subject.isInGroup("wheel")) {
+            return polkit.Result.AUTH_ADMIN_KEEP;
+        }
+        return null;
+    }
+
+    // Explicit allow-list. Everything else falls through to the deny below.
+    var allowedForPlayer = [
+        "org.freedesktop.login1.power-off",
+        "org.freedesktop.login1.power-off-multiple-sessions",
+        "org.freedesktop.login1.reboot",
+        "org.freedesktop.login1.reboot-multiple-sessions",
+        "org.freedesktop.login1.suspend",
+        "org.freedesktop.login1.suspend-multiple-sessions",
+        "org.freedesktop.login1.set-self-linger" // required by pam_systemd
+    ];
+
+    if (allowedForPlayer.indexOf(action.id) !== -1) {
+        return polkit.Result.YES;
+    }
+
+    return polkit.Result.NO;
+});

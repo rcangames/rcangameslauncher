@@ -1,0 +1,13 @@
+NAME="RCAN Games OS"
+PRETTY_NAME="RCAN Games OS"
+ID=rcan
+ID_LIKE=arch
+BUILD_ID=rolling
+VERSION_ID=0.1
+VERSION="0.1 (modules 1-2: base system + locked session)"
+ANSI_COLOR="1;38;2;227;27;35"
+HOME_URL="https://rcangames.example/"
+DOCUMENTATION_URL="https://rcangames.example/docs"
+SUPPORT_URL="https://rcangames.example/support"
+BUG_REPORT_URL="https://rcangames.example/issues"
+LOGO=rcan-logo

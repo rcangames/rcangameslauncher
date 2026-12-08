@@ -1,0 +1,15 @@
+# RCAN Games OS - sudo lockdown
+#
+# "gamer" must never gain root. The account is not in wheel (see
+# /etc/sysusers.d/rcan.conf and firstboot.sh), and this explicit deny makes the
+# intent verifiable: `sudo -l -U gamer` must report that the user is not
+# allowed to run sudo.
+#
+# The deny rule is written as "!ALL" on purpose: a later permissive rule in
+# another file cannot silently re-grant access, because the last matching rule
+# for a command wins and this file is read last (90- prefix).
+
+# No Defaults line for gamer: !authenticate would turn any future permissive
+# rule into password-less root. Authentication behaviour stays at the default.
+
+gamer ALL=(ALL) !ALL

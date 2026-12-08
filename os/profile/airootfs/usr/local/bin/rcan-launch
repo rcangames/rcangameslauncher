@@ -1,0 +1,153 @@
+#!/usr/bin/env bash
+# RCAN Games OS - controlled launcher (Module 2 foundation, extended in Module 4)
+#
+# This is the only supported way for RCAN Games Hub (or anything else) to start
+# a store client. The allow-list lives in
+# /usr/local/share/rcan/allowed-programs.conf and is root-owned.
+#
+# Policy:
+#   * only entries of the allow-list may be started
+#   * the target must be an absolute path inside /usr/bin or /usr/local/bin
+#   * the target must be owned by root and must not be writable by group/other
+#     (an attacker who can replace the binary cannot swap it for their own)
+#   * symlinks are resolved first and the resolved path is checked again, so a
+#     symlink inside /usr/bin cannot point at /home/gamer/payload
+#
+# Explicitly NOT implemented here: scanning for executables by file extension.
+# Downloaded games run through Steam/Heroic/Proton, which are started by this
+# launcher; blocking executable files in the home directory would break every
+# legitimate game install. Isolation for those clients is a sandbox concern
+# (bubblewrap + AppArmor profiles in Module 4), not a filename check.
+
+set -euo pipefail
+
+export RCAN_LOG_TAG="rcan-launch"
+
+# shellcheck source=/usr/local/lib/rcan/common.sh
+. /usr/local/lib/rcan/common.sh
+
+ALLOW_LIST="/usr/local/share/rcan/allowed-programs.conf"
+ALLOWED_DIRS=("/usr/bin" "/usr/local/bin")
+
+usage() {
+    cat <<'EOF'
+Usage:
+  rcan-launch --list                 show the allow-list
+  rcan-launch --check <id>           validate an entry (exit 0 = launchable)
+  rcan-launch <id> [args...]         start an allow-listed program
+EOF
+}
+
+# Prints the absolute path of an allow-list id, or nothing.
+lookup_id() {
+    local want="$1" id path name
+    [[ -r "$ALLOW_LIST" ]] || rcan_die "allow-list missing: $ALLOW_LIST"
+
+    while IFS='|' read -r id path name; do
+        [[ -z "$id" || "$id" == \#* ]] && continue
+        if [[ "$id" == "$want" ]]; then
+            printf '%s' "$path"
+            return 0
+        fi
+    done < "$ALLOW_LIST"
+
+    return 1
+}
+
+path_is_allowed_dir() {
+    local resolved="$1" dir
+    for dir in "${ALLOWED_DIRS[@]}"; do
+        if [[ "$resolved" == "$dir/"* ]]; then
+            return 0
+        fi
+    done
+    return 1
+}
+
+# Full validation; echoes a human readable reason to stderr on failure.
+validate_target() {
+    local id="$1" path resolved stat_out owner mode
+
+    path="$(lookup_id "$id")" || {
+        rcan_err "'$id' is not in the allow-list ($ALLOW_LIST)"
+        return 1
+    }
+
+    if [[ ! -e "$path" ]]; then
+        rcan_err "'$id' is allow-listed but $path is not installed"
+        return 1
+    fi
+
+    resolved="$(readlink -f -- "$path")"
+
+    if ! path_is_allowed_dir "$resolved"; then
+        rcan_err "'$id' resolves to $resolved which is outside ${ALLOWED_DIRS[*]}"
+        return 1
+    fi
+
+    if [[ ! -f "$resolved" || ! -x "$resolved" ]]; then
+        rcan_err "'$id' target $resolved is not an executable regular file"
+        return 1
+    fi
+
+    stat_out="$(stat -L -c '%U %a' -- "$resolved")"
+    owner="${stat_out% *}"
+    mode="${stat_out#* }"
+
+    if [[ "$owner" != "root" ]]; then
+        rcan_err "'$id' target $resolved is owned by '$owner', expected root"
+        return 1
+    fi
+
+    # Last two octal digits must not have group/other write bits (0,2,3,6,7).
+    if [[ "${mode: -2:2}" =~ [2367]$ || "${mode: -2:1}" =~ [2367] ]]; then
+        rcan_err "'$id' target $resolved has insecure mode $mode"
+        return 1
+    fi
+
+    printf '%s' "$resolved"
+    return 0
+}
+
+cmd_list() {
+    local id path name
+    [[ -r "$ALLOW_LIST" ]] || rcan_die "allow-list missing: $ALLOW_LIST"
+    printf '%-18s %-28s %s\n' "ID" "PATH" "NAME"
+    while IFS='|' read -r id path name; do
+        [[ -z "$id" || "$id" == \#* ]] && continue
+        if [[ -x "$path" ]]; then
+            printf '%-18s %-28s %s\n' "$id" "$path" "$name"
+        else
+            printf '%-18s %-28s %s (not installed)\n' "$id" "$path" "$name"
+        fi
+    done < "$ALLOW_LIST"
+}
+
+main() {
+    case "${1:-}" in
+        ""|-h|--help)
+            usage
+            exit 0
+            ;;
+        --list)
+            cmd_list
+            exit 0
+            ;;
+        --check)
+            [[ -n "${2:-}" ]] || rcan_die "--check requires an id"
+            resolved="$(validate_target "$2")" || exit 1
+            printf 'ok: %s -> %s\n' "$2" "$resolved"
+            exit 0
+            ;;
+    esac
+
+    local id="$1"
+    shift
+    local resolved
+    resolved="$(validate_target "$id")" || exit 1
+
+    rcan_log "launching '$id' -> $resolved $*"
+    exec "$resolved" "$@"
+}
+
+main "$@"

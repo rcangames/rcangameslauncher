@@ -1,0 +1,26 @@
+[Unit]
+Description=RCAN Games OS developer console (UNLOCKED, live media only)
+Documentation=file:///docs/module-2-session-and-security.md
+ConditionKernelCommandLine=rcan.dev.console=1
+After=systemd-user-sessions.service local-fs.target
+Conflicts=greetd.service rcan-recovery-getty.service
+
+[Service]
+Type=idle
+# Unauthenticated root shell. The only thing keeping this safe is that it needs
+# a kernel command line flag that is present on the dedicated "Developer
+# console" boot entry, and that the installed system does not offer that entry
+# (Module 5 writes its own bootloader entries without it).
+ExecStart=-/usr/bin/agetty --noclear --autologin root tty1 linux
+Restart=always
+RestartSec=2
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=no
+StandardInput=tty
+StandardOutput=tty
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

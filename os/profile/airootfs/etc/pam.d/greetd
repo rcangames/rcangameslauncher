@@ -1,0 +1,25 @@
+#%PAM-1.0
+# RCAN Games OS - PAM service for greetd (Module 2)
+#
+# This service is used by greetd when it opens the session for the
+# default_session user. RCAN ships no greeter, so greetd never receives an
+# authentication request from a client process: authentication here is a
+# deliberate no-op (pam_permit) that only ever applies to the fixed account
+# named in /etc/greetd/config.toml ("gamer"), which is not a privileged user.
+#
+# If a graphical greeter is ever added, this file MUST be replaced with a real
+# authentication stack, otherwise any password would be accepted. The
+# rcan-security-check.service verifies that no greeter binary is present and
+# reports a failure when it finds one.
+
+auth      required   pam_permit.so
+account   required   pam_permit.so
+password  required   pam_deny.so
+
+# The session must be registered with systemd-logind: this is what grants
+# device ACLs (DRM, audio, controllers) to the active seat and what starts
+# user@1000.service, which in turn brings up PipeWire and WirePlumber.
+session   required   pam_loginuid.so
+session   optional   pam_keyinit.so force revoke
+session   required   pam_systemd.so
+session   required   pam_env.so

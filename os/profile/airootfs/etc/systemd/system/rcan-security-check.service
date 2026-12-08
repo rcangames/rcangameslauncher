@@ -1,0 +1,18 @@
+[Unit]
+Description=RCAN Games OS security invariant check
+Documentation=file:///usr/local/lib/rcan/security-check.sh
+After=rcan-firstboot.service apparmor.service local-fs.target
+Wants=apparmor.service
+Before=greetd.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# The script always exits 0 after logging: a failed invariant must be visible
+# on the status screen and in the journal, but must not make the machine
+# unbootable (that would be a worse failure mode than the invariant itself).
+ExecStart=/usr/local/lib/rcan/security-check.sh --write-state
+TimeoutStartSec=60
+
+[Install]
+WantedBy=multi-user.target

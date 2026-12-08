@@ -1,0 +1,20 @@
+# /etc/greetd/config.toml - RCAN Games OS
+# Module 2: locked autologin session
+#
+# greetd is the session manager. There is no greeter: default_session starts
+# the RCAN session directly as the "gamer" user. That is the autologin: the
+# player never sees a login prompt, a username field or a password field.
+#
+# /bin/sh is never reachable from this configuration. The session command is a
+# root-owned, non-writable script (0755 root:root) which supervises gamescope
+# and RCAN Games Hub and falls back to a diagnostic status screen.
+
+[terminal]
+# Fixed VT so the session always lands on the same place, even if another
+# process grabbed a VT earlier in boot.
+vt = 1
+
+[default_session]
+# Do not use a shell, and do not pass arguments through a shell.
+command = "/usr/local/bin/rcan-session"
+user = "gamer"

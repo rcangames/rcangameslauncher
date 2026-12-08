@@ -1,0 +1,20 @@
+[Unit]
+Description=RCAN Games OS first boot provisioning
+Documentation=file:///usr/local/lib/rcan/firstboot.sh
+# Runs on every boot (idempotent). It is cheap, and it must fix up state when
+# the volatile root was rebuilt or a data partition appeared later.
+After=local-fs.target systemd-sysusers.service systemd-tmpfiles-setup.service
+Wants=systemd-sysusers.service systemd-tmpfiles-setup.service
+Before=greetd.service
+ConditionPathIsReadWrite=/var
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/lib/rcan/firstboot.sh
+TimeoutStartSec=60
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

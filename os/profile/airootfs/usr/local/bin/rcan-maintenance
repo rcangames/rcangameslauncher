@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# RCAN Games OS - maintenance CLI (root only)
+#
+# The player account cannot run this (sudo is denied and the file requires
+# root). It is reachable from the "Recovery console" boot entry and from the
+# "Developer console" entry on live media, which is the documented maintenance
+# path of the locked system.
+
+set -uo pipefail
+
+export RCAN_LOG_TAG="rcan-maintenance"
+
+# shellcheck source=/usr/local/lib/rcan/common.sh
+. /usr/local/lib/rcan/common.sh
+
+rcan_require_root
+
+usage() {
+    cat <<'EOF'
+RCAN Games OS maintenance
+
+  status              session/security summary
+  security            run the security invariant check (verbose)
+  logs [N]            last N journal lines (default 50)
+  session-restart     restart greetd and therefore the Hub session
+  session-stop        stop the session (leaves a clean console)
+  gpu                 Vulkan/OpenGL summary
+  controllers         input devices detected by the kernel
+  version             installed RCAN version
+
+Maintenance is only available as root. There is no player-reachable shell.
+EOF
+}
+
+cmd_status() {
+    /usr/local/bin/rcan-status-screen --report
+}
+
+cmd_security() {
+    /usr/local/lib/rcan/security-check.sh
+}
+
+cmd_logs() {
+    local lines="${1:-50}"
+    if ! [[ "$lines" =~ ^[0-9]+$ ]]; then
+        rcan_die "logs: N must be a number"
+    fi
+    journalctl -b --no-pager -n "$lines"
+}
+
+cmd_session_restart() {
+    rcan_log "restarting greetd"
+    systemctl restart greetd.service
+    systemctl --no-pager --lines=10 status greetd.service || true
+}
+
+cmd_session_stop() {
+    rcan_log "stopping greetd"
+    systemctl stop greetd.service
+}
+
+cmd_gpu() {
+    if rcan_have vulkaninfo; then
+        vulkaninfo --summary 2>&1 | sed -n '1,60p'
+    else
+        printf 'vulkaninfo is not installed\n'
+    fi
+    printf '\nOpenGL:\n'
+    if rcan_have glxinfo; then
+        glxinfo -B 2>&1 | sed -n '1,20p'
+    else
+        printf 'glxinfo (mesa-utils) is not installed\n'
+    fi
+}
+
+cmd_controllers() {
+    local entry found=0
+    printf 'joydev nodes:\n'
+    for entry in /dev/input/js*; do
+        [[ -e "$entry" ]] || continue
+        printf '  %s\n' "$entry"
+        found=1
+    done
+    (( found )) || printf '  none\n'
+
+    printf '\nby-id entries:\n'
+    found=0
+    for entry in /dev/input/by-id/*; do
+        [[ -e "$entry" ]] || continue
+        case "$entry" in
+            *joystick*|*event*) printf '  %s\n' "$entry"; found=1 ;;
+        esac
+    done
+    (( found )) || printf '  none\n'
+    printf '\nKernel input devices:\n'
+    if rcan_have evtest; then
+        evtest --help >/dev/null 2>&1 || true
+    fi
+    grep -Ei 'Name=|Handlers=' /proc/bus/input/devices 2>/dev/null | paste - - | sed -n '1,20p' || printf '  unreadable\n'
+}
+
+cmd_version() {
+    cat /usr/local/share/rcan/version 2>/dev/null || rcan_err "version file missing"
+    printf '\nkernel: %s\n' "$(uname -r)"
+    printf 'gamescope: %s\n' "$(rcan_gs_version 2>/dev/null || echo unknown)"
+}
+
+main() {
+    local command="${1:-}"
+    [[ $# -gt 0 ]] && shift || true
+
+    case "$command" in
+        status)          cmd_status ;;
+        security)        cmd_security ;;
+        logs)            cmd_logs "$@" ;;
+        session-restart) cmd_session_restart ;;
+        session-stop)    cmd_session_stop ;;
+        gpu)             cmd_gpu ;;
+        controllers)     cmd_controllers ;;
+        version)         cmd_version ;;
+        ""|-h|--help)    usage ;;
+        *)               rcan_err "unknown command: $command"; usage; exit 2 ;;
+    esac
+}
+
+main "$@"

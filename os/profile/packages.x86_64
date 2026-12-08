@@ -1,0 +1,123 @@
+# RCAN Games OS - package set (Module 1)
+#
+# Every entry below is an official Arch Linux repository package name
+# (core / extra / multilib). No AUR package may be listed here: AUR builds
+# live in Module 4 (a signed local repository), because mkarchiso cannot build
+# AUR packages and an unverified binary would break the integrity story of a
+# locked OS.
+#
+# Deliberately NOT installed:
+#   - any desktop environment or display manager login greeter (KDE, GNOME,
+#     XFCE, sddm, gdm, tuigreet ...)
+#   - terminal emulators (the player must never get a shell)
+#   - editors, compilers, build tools
+#   - sshd, telnet, vnc, file sharing services
+
+# ---------------------------------------------------------------------------
+# Base system and boot
+# ---------------------------------------------------------------------------
+base
+linux
+linux-firmware
+linux-firmware-amdgpu
+linux-firmware-intel
+linux-firmware-nvidia
+linux-firmware-atheros
+linux-firmware-broadcom
+linux-firmware-realtek
+linux-firmware-other
+amd-ucode
+intel-ucode
+mkinitcpio
+systemd
+systemd-sysvcompat
+systemd-resolvconf
+filesystem
+pacman
+pacman-mirrorlist
+archlinux-keyring
+dbus
+util-linux
+e2fsprogs
+btrfs-progs
+dosfstools
+gptfdisk
+parted
+efibootmgr
+cryptsetup
+less
+which
+pciutils
+usbutils
+
+# ---------------------------------------------------------------------------
+# Graphics stack: 32-bit and 64-bit Vulkan/OpenGL for all three vendors
+# ---------------------------------------------------------------------------
+mesa
+mesa-utils
+vulkan-icd-loader
+vulkan-tools
+vulkan-radeon
+vulkan-intel
+nvidia-open
+nvidia-utils
+lib32-mesa
+lib32-vulkan-icd-loader
+lib32-vulkan-radeon
+lib32-vulkan-intel
+lib32-nvidia-utils
+
+# ---------------------------------------------------------------------------
+# Audio: PipeWire + WirePlumber, ALSA compatibility, 32-bit game audio
+# ---------------------------------------------------------------------------
+pipewire
+pipewire-pulse
+pipewire-alsa
+wireplumber
+alsa-utils
+alsa-firmware
+alsa-ucm-conf
+sof-firmware
+lib32-alsa-plugins
+lib32-libpulse
+
+# ---------------------------------------------------------------------------
+# Network and Bluetooth
+# ---------------------------------------------------------------------------
+networkmanager
+wpa_supplicant
+wireless-regdb
+bluez
+bluez-utils
+
+# ---------------------------------------------------------------------------
+# Graphics session: greetd -> gamescope -> RCAN Games Hub
+# ---------------------------------------------------------------------------
+greetd
+gamescope
+xorg-xwayland
+
+# ---------------------------------------------------------------------------
+# Security layer (Module 2)
+# ---------------------------------------------------------------------------
+apparmor
+bubblewrap
+polkit
+sudo
+shadow
+
+# ---------------------------------------------------------------------------
+# Input / controller support
+# ---------------------------------------------------------------------------
+evtest
+
+# ---------------------------------------------------------------------------
+# Game compatibility baseline (Module 4 extends this with Proton-GE, DXVK,
+# VKD3D-Proton, Heroic and the sandbox profiles)
+# ---------------------------------------------------------------------------
+steam
+gamemode
+lib32-gamemode
+mangohud
+lib32-mangohud
+wine
