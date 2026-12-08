@@ -1,0 +1,50 @@
+[Unit]
+Description=RCAN Games OS privileged helper (session config, Wi-Fi, session restart)
+Documentation=file:///usr/local/lib/rcan/rcan-helper
+After=dbus.service local-fs.target
+Requires=dbus.service
+Before=greetd.service
+
+[Service]
+Type=dbus
+BusName=org.rcangames.Helper1
+ExecStart=/usr/local/lib/rcan/rcan-helper
+Restart=on-failure
+RestartSec=2
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+# --- sandbox -------------------------------------------------------------
+# The helper runs as root but its entire job is: write one configuration file,
+# run nmcli, run systemctl restart greetd. Everything else is denied.
+User=root
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET AF_INET6
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RemoveIPC=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+CapabilityBoundingSet=
+# The only writable paths. /etc/rcan is the configuration, /var/lib/rcan keeps
+# helper state (none today, reserved) and /run is needed for the bus socket.
+ReadWritePaths=/etc/rcan /var/lib/rcan
+StateDirectory=rcan
+UMask=0022
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,105 @@
+import QtQuick
+
+// A console-style tile: large monogram, title, one line of context.
+// Focus is drawn with an accent border and a slight lift, which is what the
+// player sees move when using the D-pad or the left stick.
+Item {
+    id: card
+
+    property Theme theme
+    property bool focused: false
+    property bool available: true
+    property string title: ""
+    property string subtitle: ""
+    property string glyph: ""
+    property color accent: theme ? theme.accent : "#e31b23"
+
+    signal activated()
+
+    implicitWidth: theme ? theme.px(420) : 420
+    implicitHeight: theme ? theme.px(240) : 240
+
+    Rectangle {
+        id: body
+        anchors.fill: parent
+        radius: card.theme ? card.theme.radius : 18
+        color: card.focused
+               ? (card.theme ? card.theme.surfaceFocus : "#262631")
+               : (card.theme ? card.theme.surface : "#13131a")
+        border.width: card.focused ? Math.round(3 * (card.theme ? card.theme.u : 1)) : 1
+        border.color: card.focused ? card.accent : (card.theme ? card.theme.divider : "#2a2a35")
+        opacity: card.available ? 1.0 : 0.45
+
+        Behavior on color {
+            ColorAnimation { duration: 120 }
+        }
+        Behavior on scale {
+            NumberAnimation { duration: 120; easing.type: Easing.OutQuad }
+        }
+
+        scale: card.focused ? 1.03 : 1.0
+
+        // Monogram block, standing in for store artwork until Module 4 ships
+        // real cover art. It is drawn from the store id, never a fake image.
+        Rectangle {
+            id: glyphBox
+            width: card.theme ? card.theme.px(96) : 96
+            height: width
+            radius: card.theme ? card.theme.radiusSmall : 10
+            color: card.focused ? card.accent : (card.theme ? card.theme.surfaceRaised : "#1b1b24")
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.margins: card.theme ? card.theme.px(26) : 26
+
+            Text {
+                anchors.centerIn: parent
+                text: card.glyph
+                color: card.focused ? "#0a0a0c" : (card.theme ? card.theme.text : "#f4f4f7")
+                font.family: card.theme ? card.theme.fontFamily : "Noto Sans"
+                font.pixelSize: card.theme ? card.theme.px(34) : 34
+                font.bold: true
+            }
+        }
+
+        Column {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.margins: card.theme ? card.theme.px(26) : 26
+            spacing: card.theme ? card.theme.px(6) : 6
+
+            Text {
+                width: parent.width
+                text: card.title
+                color: card.theme ? card.theme.text : "#f4f4f7"
+                font.family: card.theme ? card.theme.fontFamily : "Noto Sans"
+                font.pixelSize: card.theme ? card.theme.px(26) : 26
+                font.bold: true
+                elide: Text.ElideRight
+                maximumLineCount: 2
+                wrapMode: Text.WordWrap
+            }
+
+            Text {
+                width: parent.width
+                text: card.subtitle
+                color: card.focused
+                       ? (card.theme ? card.theme.accent : "#e31b23")
+                       : (card.theme ? card.theme.textDim : "#9c9caa")
+                font.family: card.theme ? card.theme.fontFamily : "Noto Sans"
+                font.pixelSize: card.theme ? card.theme.px(18) : 18
+                elide: Text.ElideRight
+            }
+        }
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: {
+            card.focused = true
+            card.activated()
+        }
+    }
+}

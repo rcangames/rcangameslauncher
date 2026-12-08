@@ -1,0 +1,453 @@
+#include "hubcontroller.h"
+
+#include <QDateTime>
+#include <QDir>
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QPointer>
+#include <QRegularExpression>
+#include <QStandardPaths>
+#include <QTimer>
+
+#include <memory>
+#include <utility>
+
+namespace {
+constexpr const char *kLauncher = "/usr/local/bin/rcan-launch";
+constexpr int kMaxRecent = 8;
+}
+
+HubController::HubController(QObject *parent)
+    : QObject(parent)
+{
+    m_stores = QVariantList();
+
+    // Defer the first probe so the window is on screen before we spawn
+    // `rcan-launch --check` processes.
+    QTimer::singleShot(150, this, [this]() {
+        checkAvailability();
+        loadRecent();
+        loadSteamLibrary();
+    });
+
+    // Steam writes appmanifest files while it runs; refresh the library when
+    // the Hub regains the screen.
+    auto *libraryTimer = new QTimer(this);
+    libraryTimer->setInterval(60000);
+    connect(libraryTimer, &QTimer::timeout, this, &HubController::loadSteamLibrary);
+    libraryTimer->start();
+}
+
+HubController::~HubController()
+{
+    if (m_child) {
+        m_child->disconnect(this);
+        if (m_child->state() != QProcess::NotRunning) {
+            m_child->terminate();
+            m_child->waitForFinished(3000);
+        }
+    }
+}
+
+QList<HubController::StoreDescriptor> HubController::descriptors()
+{
+    // Titles and subtitles are the product surface; ids must exist in
+    // /usr/local/share/rcan/allowed-programs.conf or the card is disabled.
+    return {
+        {QStringLiteral("steam"), QStringLiteral("Steam"),
+         QStringLiteral("Linux + Proton library"), QStringLiteral("ST"), QStringLiteral("store")},
+        {QStringLiteral("steam-bigpicture"), QStringLiteral("Steam Big Picture"),
+         QStringLiteral("Controller-first Steam"), QStringLiteral("BP"), QStringLiteral("store")},
+        {QStringLiteral("heroic"), QStringLiteral("Epic Games"),
+         QStringLiteral("Heroic launcher"), QStringLiteral("EP"), QStringLiteral("store")},
+        {QStringLiteral("heroic"), QStringLiteral("GOG"),
+         QStringLiteral("GOG library through Heroic"), QStringLiteral("GO"), QStringLiteral("store")},
+        {QStringLiteral("chromium-xcloud"), QStringLiteral("Xbox Cloud"),
+         QStringLiteral("xCloud in a kiosk window"), QStringLiteral("XB"), QStringLiteral("cloud")},
+    };
+}
+
+void HubController::refresh()
+{
+    checkAvailability();
+    loadRecent();
+    loadSteamLibrary();
+}
+
+void HubController::setBusy(bool busy)
+{
+    if (m_busy == busy)
+        return;
+    m_busy = busy;
+    emit busyChanged();
+}
+
+void HubController::setStatus(const QString &line)
+{
+    if (m_statusLine == line)
+        return;
+    m_statusLine = line;
+    emit statusLineChanged();
+}
+
+void HubController::setError(const QString &error)
+{
+    m_lastError = error;
+    emit lastErrorChanged();
+}
+
+void HubController::checkAvailability()
+{
+    // One synchronous-free pass: each store is probed with a short-lived
+    // process, chained so that at most one `rcan-launch --check` runs at a time.
+    const auto list = descriptors();
+    m_stores.clear();
+    for (const auto &store : list) {
+        QVariantMap entry;
+        entry.insert(QStringLiteral("id"), store.id);
+        entry.insert(QStringLiteral("title"), store.title);
+        entry.insert(QStringLiteral("subtitle"), store.subtitle);
+        entry.insert(QStringLiteral("glyph"), store.glyph);
+        entry.insert(QStringLiteral("kind"), store.kind);
+        entry.insert(QStringLiteral("available"), false);
+        entry.insert(QStringLiteral("checked"), false);
+        m_stores.append(entry);
+    }
+    emit storesChanged();
+
+    if (!QFile::exists(QLatin1String(kLauncher))) {
+        setError(QStringLiteral("rcan-launch is missing; the session is not "
+                                "provisioned correctly"));
+        return;
+    }
+
+    // Probe asynchronously, one store at a time. A synchronous wait here would
+    // freeze the first frame for up to four seconds per store.
+    m_checkIndex = 0;
+    runNextCheck();
+}
+
+void HubController::runNextCheck()
+{
+    if (m_checkIndex >= m_stores.size())
+        return;
+
+    const QVariantMap entry = m_stores.at(m_checkIndex).toMap();
+    const QString id = entry.value(QStringLiteral("id")).toString();
+    const int index = m_checkIndex;
+
+    if (m_checkProcess) {
+        m_checkProcess->deleteLater();
+        m_checkProcess = nullptr;
+    }
+
+    auto *process = new QProcess(this);
+    m_checkProcess = process;
+    auto advanced = std::make_shared<bool>(false);
+
+    auto advance = [this, index, id, advanced](bool available) {
+        if (*advanced)
+            return;
+        *advanced = true;
+
+        if (index < m_stores.size()) {
+            QVariantMap updated = m_stores.at(index).toMap();
+            if (updated.value(QStringLiteral("id")).toString() == id) {
+                updated.insert(QStringLiteral("available"), available);
+                updated.insert(QStringLiteral("checked"), true);
+                m_stores[index] = updated;
+                emit storesChanged();
+            }
+        }
+        ++m_checkIndex;
+        QTimer::singleShot(0, this, &HubController::runNextCheck);
+    };
+
+    connect(process, &QProcess::errorOccurred, this,
+            [advance](QProcess::ProcessError error) {
+                if (error == QProcess::FailedToStart)
+                    advance(false);
+            });
+    connect(process, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this,
+            [advance](int exitCode, QProcess::ExitStatus status) {
+                advance(status == QProcess::NormalExit && exitCode == 0);
+            });
+
+    // A hung probe must not stall the chain forever.
+    auto *watchdog = new QTimer(process);
+    watchdog->setSingleShot(true);
+    connect(watchdog, &QTimer::timeout, process, [process]() {
+        if (process->state() != QProcess::NotRunning)
+            process->kill();
+    });
+    watchdog->start(3000);
+
+    process->start(QLatin1String(kLauncher), {QStringLiteral("--check"), id});
+}
+
+QString HubController::recentFilePath() const
+{
+    QString base = QStandardPaths::writableLocation(QStandardPaths::StateLocation);
+    if (base.isEmpty())
+        base = QDir::homePath() + QStringLiteral("/.local/state");
+    QDir dir(base + QStringLiteral("/rcan"));
+    if (!dir.exists())
+        dir.mkpath(QStringLiteral("."));
+    return dir.filePath(QStringLiteral("recent.json"));
+}
+
+void HubController::loadRecent()
+{
+    m_recent.clear();
+
+    QFile file(recentFilePath());
+    if (!file.open(QIODevice::ReadOnly)) {
+        emit recentChanged();
+        return;
+    }
+
+    const auto document = QJsonDocument::fromJson(file.readAll());
+    for (const auto &value : document.array()) {
+        const QJsonObject object = value.toObject();
+        QVariantMap entry;
+        entry.insert(QStringLiteral("id"), object.value(QStringLiteral("id")).toString());
+        entry.insert(QStringLiteral("title"), object.value(QStringLiteral("title")).toString());
+        entry.insert(QStringLiteral("appId"), object.value(QStringLiteral("appId")).toString());
+        entry.insert(QStringLiteral("when"), object.value(QStringLiteral("when")).toString());
+        m_recent.append(entry);
+    }
+    emit recentChanged();
+}
+
+void HubController::saveRecent()
+{
+    QJsonArray array;
+    for (const auto &value : std::as_const(m_recent)) {
+        const QVariantMap entry = value.toMap();
+        QJsonObject object;
+        object.insert(QStringLiteral("id"), entry.value(QStringLiteral("id")).toString());
+        object.insert(QStringLiteral("title"), entry.value(QStringLiteral("title")).toString());
+        object.insert(QStringLiteral("appId"), entry.value(QStringLiteral("appId")).toString());
+        object.insert(QStringLiteral("when"), entry.value(QStringLiteral("when")).toString());
+        array.append(object);
+    }
+
+    QFile file(recentFilePath());
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        qWarning("rcan-hub: cannot write %s", qPrintable(file.fileName()));
+        return;
+    }
+    file.write(QJsonDocument(array).toJson(QJsonDocument::Compact));
+}
+
+void HubController::recordRecent(const QString &storeId, const QString &title,
+                                 const QString &appId)
+{
+    QVariantMap entry;
+    entry.insert(QStringLiteral("id"), storeId);
+    entry.insert(QStringLiteral("title"), title);
+    entry.insert(QStringLiteral("appId"), appId);
+    entry.insert(QStringLiteral("when"),
+                 QDateTime::currentDateTime().toString(Qt::ISODate));
+
+    // Deduplicate on (id, appId) so "Continue" is the last thing actually played.
+    QVariantList updated;
+    updated.append(entry);
+    for (const auto &value : std::as_const(m_recent)) {
+        const QVariantMap existing = value.toMap();
+        if (existing.value(QStringLiteral("id")).toString() == storeId
+            && existing.value(QStringLiteral("appId")).toString() == appId) {
+            continue;
+        }
+        if (updated.size() >= kMaxRecent)
+            break;
+        updated.append(existing);
+    }
+
+    m_recent = updated;
+    saveRecent();
+    emit recentChanged();
+}
+
+void HubController::loadSteamLibrary()
+{
+    // Steam keeps one appmanifest_<appid>.acf per installed app. Parsing it is
+    // the only dependency-free way to list the library without Steam's API.
+    QVariantList games;
+    const QStringList roots = {
+        QDir::homePath() + QStringLiteral("/.steam/steam/steamapps"),
+        QDir::homePath() + QStringLiteral("/.local/share/Steam/steamapps"),
+        QDir::homePath() + QStringLiteral("/.steam/root/steamapps"),
+    };
+
+    static const QRegularExpression keyValue(
+        QStringLiteral(R"re("([A-Za-z_]+)"\s+"([^"]*)")re"));
+
+    QStringList seen;
+    for (const QString &root : roots) {
+        QDir dir(root);
+        if (!dir.exists())
+            continue;
+
+        const auto manifests = dir.entryInfoList({QStringLiteral("appmanifest_*.acf")},
+                                                 QDir::Files, QDir::Name);
+        for (const auto &info : manifests) {
+            QFile file(info.absoluteFilePath());
+            if (!file.open(QIODevice::ReadOnly))
+                continue;
+            const QString content = QString::fromUtf8(file.readAll());
+
+            QString appId;
+            QString name;
+            auto it = keyValue.globalMatch(content);
+            while (it.hasNext()) {
+                const auto match = it.next();
+                const QString key = match.captured(1);
+                if (key == QLatin1String("appid"))
+                    appId = match.captured(2);
+                else if (key == QLatin1String("name"))
+                    name = match.captured(2);
+            }
+
+            if (appId.isEmpty() || name.isEmpty())
+                continue;
+            if (name.contains(QStringLiteral("Steam Linux Runtime"), Qt::CaseInsensitive)
+                || name.contains(QStringLiteral("Proton"), Qt::CaseInsensitive)) {
+                continue;
+            }
+            if (seen.contains(appId))
+                continue;
+            seen.append(appId);
+
+            QVariantMap game;
+            game.insert(QStringLiteral("appId"), appId);
+            game.insert(QStringLiteral("title"), name);
+            games.append(game);
+        }
+    }
+
+    m_steamGames = games;
+    emit steamGamesChanged();
+}
+
+void HubController::launchStore(const QString &storeId)
+{
+    if (m_child)
+        return;
+
+    QString title = storeId;
+    for (const auto &value : std::as_const(m_stores)) {
+        const QVariantMap entry = value.toMap();
+        if (entry.value(QStringLiteral("id")).toString() == storeId) {
+            if (!entry.value(QStringLiteral("available")).toBool()) {
+                setError(QStringLiteral("%1 is not installed on this build")
+                             .arg(entry.value(QStringLiteral("title")).toString()));
+                return;
+            }
+            title = entry.value(QStringLiteral("title")).toString();
+            break;
+        }
+    }
+
+    recordRecent(storeId, title);
+    startChild({storeId}, title);
+}
+
+void HubController::launchSteamApp(const QString &appId)
+{
+    if (m_child)
+        return;
+    if (appId.isEmpty() || !appId.toLongLong()) {
+        setError(QStringLiteral("Invalid Steam app id"));
+        return;
+    }
+
+    QString title = QStringLiteral("Steam app %1").arg(appId);
+    for (const auto &value : std::as_const(m_steamGames)) {
+        const QVariantMap game = value.toMap();
+        if (game.value(QStringLiteral("appId")).toString() == appId)
+            title = game.value(QStringLiteral("title")).toString();
+    }
+
+    recordRecent(QStringLiteral("steam"), title, appId);
+    startChild({QStringLiteral("steam"), QStringLiteral("-applaunch"), appId}, title);
+}
+
+void HubController::launchRecent(int index)
+{
+    if (index < 0 || index >= m_recent.size())
+        return;
+    const QVariantMap entry = m_recent.at(index).toMap();
+    const QString appId = entry.value(QStringLiteral("appId")).toString();
+    if (!appId.isEmpty())
+        launchSteamApp(appId);
+    else
+        launchStore(entry.value(QStringLiteral("id")).toString());
+}
+
+void HubController::startChild(const QStringList &arguments, const QString &label)
+{
+    setError(QString());
+    setBusy(true);
+    setStatus(QStringLiteral("Starting %1…").arg(label));
+    m_activeStore = label;
+    emit activeStoreChanged();
+
+    m_child = new QProcess(this);
+    m_child->setProcessChannelMode(QProcess::MergedChannels);
+    m_child->setProgram(QLatin1String(kLauncher));
+    m_child->setArguments(arguments);
+
+    connect(m_child, &QProcess::errorOccurred, this, [this, label](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart) {
+            setError(QStringLiteral("%1 could not be started (launcher missing?)").arg(label));
+        }
+    });
+
+    connect(m_child, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this,
+            [this, label](int exitCode, QProcess::ExitStatus status) {
+                const QString output = QString::fromUtf8(m_child->readAll()).trimmed();
+                m_child->deleteLater();
+                m_child = nullptr;
+
+                setBusy(false);
+                m_activeStore.clear();
+                emit activeStoreChanged();
+                emit childRunningChanged();
+
+                if (status == QProcess::CrashExit) {
+                    setError(QStringLiteral("%1 crashed").arg(label));
+                } else if (exitCode != 0) {
+                    setError(output.isEmpty()
+                                 ? QStringLiteral("%1 exited with code %2").arg(label).arg(exitCode)
+                                 : QStringLiteral("%1 exited with code %2: %3")
+                                       .arg(label)
+                                       .arg(exitCode)
+                                       .arg(output.left(400)));
+                } else {
+                    setStatus(QStringLiteral("%1 closed").arg(label));
+                }
+            });
+
+    connect(m_child, &QProcess::started, this, [this]() {
+        setBusy(false);
+        setStatus(QStringLiteral("%1 is running").arg(m_activeStore));
+        emit childRunningChanged();
+    });
+
+    m_child->start();
+    emit childRunningChanged();
+}
+
+void HubController::stopChild()
+{
+    if (!m_child)
+        return;
+    m_child->terminate();
+    if (!m_child->waitForFinished(4000)) {
+        m_child->kill();
+        m_child->waitForFinished(2000);
+    }
+}

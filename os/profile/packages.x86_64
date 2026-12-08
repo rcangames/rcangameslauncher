@@ -98,6 +98,19 @@ gamescope
 xorg-xwayland
 
 # ---------------------------------------------------------------------------
+# RCAN Games Hub (Module 3): Qt 6 Quick UI, Wayland platform plugin, SDL3 for
+# the gamepad database, fonts with full Turkish coverage for the UI.
+# The Hub itself is compiled on the build host by os/scripts/build-hub.sh and
+# is not an Arch package.
+# ---------------------------------------------------------------------------
+qt6-base
+qt6-declarative
+qt6-wayland
+sdl3
+ttf-dejavu
+noto-fonts
+
+# ---------------------------------------------------------------------------
 # Security layer (Module 2)
 # ---------------------------------------------------------------------------
 apparmor

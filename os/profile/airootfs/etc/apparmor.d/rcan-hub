@@ -32,6 +32,18 @@ profile rcan-hub /usr/local/bin/rcan-hub flags=(attach_disconnected,mediate_dele
   /opt/rcan/** r,
   /etc/rcan/** r,
 
+  # --- Qt 6 / QML runtime -------------------------------------------------
+  /usr/lib/qt6/** rm,
+  /usr/share/qt6/** r,
+  /etc/xdg/** r,
+  /usr/share/fonts/** r,
+  /usr/share/mime/** r,
+  /usr/share/X11/xkb/** r,
+  /dev/shm/** rw,
+
+  # --- privileged helper and other services (system bus only) -------------
+  /run/dbus/system_bus_socket rw,
+
   # --- graphics and input -------------------------------------------------
   /dev/dri/** rw,
   /dev/input/** r,

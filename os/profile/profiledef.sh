@@ -85,6 +85,10 @@ file_permissions=(
   ["/etc/os-release"]="0:0:644"
   ["/etc/fstab"]="0:0:644"
   ["/usr/local/bin/rcan-session"]="0:0:755"
+  # Build artefacts from os/scripts/build-hub.sh (not tracked in git).
+  ["/usr/local/bin/rcan-hub"]="0:0:755"
+  ["/usr/local/lib/rcan/rcan-helper"]="0:0:755"
+  ["/usr/local/share/rcan/hub"]="0:0:755"
   ["/usr/local/bin/rcan-status-screen"]="0:0:755"
   ["/usr/local/bin/rcan-launch"]="0:0:755"
   ["/usr/local/bin/rcan-maintenance"]="0:0:755"

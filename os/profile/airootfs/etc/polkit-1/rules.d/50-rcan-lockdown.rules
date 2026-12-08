@@ -26,7 +26,14 @@ polkit.addRule(function(action, subject) {
         "org.freedesktop.login1.reboot-multiple-sessions",
         "org.freedesktop.login1.suspend",
         "org.freedesktop.login1.suspend-multiple-sessions",
-        "org.freedesktop.login1.set-self-linger" // required by pam_systemd
+        "org.freedesktop.login1.set-self-linger", // required by pam_systemd
+
+        // RCAN Games Hub -> NetworkManager: toggle the radio and refresh the
+        // access point list. Joining a NEW network does not go through polkit:
+        // it goes through rcan-helper, which validates the passphrase and runs
+        // nmcli as root.
+        "org.freedesktop.NetworkManager.enable-disable-wifi",
+        "org.freedesktop.NetworkManager.wifi.scan"
     ];
 
     if (allowedForPlayer.indexOf(action.id) !== -1) {

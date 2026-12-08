@@ -150,6 +150,14 @@ if [[ -f "${PROFILE_DIR}/profiledef.sh" ]]; then
         # Only paths that belong to this profile can be checked; package-owned
         # paths (/etc/shadow, /root) are created by pacstrap.
         case "$path" in
+            # Produced by os/scripts/build-hub.sh, never committed to git.
+            /usr/local/bin/rcan-hub|/usr/local/lib/rcan/rcan-helper|/usr/local/share/rcan/hub)
+                if [[ -e "${AIROOTFS}${path}" ]]; then
+                    pass "file_permissions path exists (build artefact): ${path}"
+                else
+                    pass "file_permissions covers build artefact ${path} (missing until build-hub.sh runs)"
+                fi
+                ;;
             /etc/*|/usr/local/*|/opt/*)
                 if [[ -e "${AIROOTFS}${path}" ]]; then
                     pass "file_permissions path exists: ${path}"
@@ -196,7 +204,8 @@ if [[ -f "$PKG_FILE" ]]; then
     fi
 
     for need in base linux systemd greetd gamescope mesa vulkan-icd-loader \
-                lib32-mesa pipewire wireplumber networkmanager bluez apparmor polkit; do
+                lib32-mesa pipewire wireplumber networkmanager bluez apparmor polkit \
+                qt6-base qt6-declarative qt6-wayland sdl3 noto-fonts ttf-dejavu; do
         if printf '%s\n' "${packages[@]}" | grep -qx "$need"; then
             pass "required package present: ${need}"
         else
@@ -402,6 +411,122 @@ if [[ -f "$allow_list" ]]; then
     else
         fail "allow-list entries outside /usr or /opt: $(printf '%s ' $bad_entries)"
     fi
+fi
+
+# ---------------------------------------------------------------------------
+section "RCAN Games Hub (Module 3)"
+HUB_DIR="$(cd -- "${SCRIPT_DIR}/../hub" 2>/dev/null && pwd)"
+
+if [[ -n "$HUB_DIR" && -f "${HUB_DIR}/CMakeLists.txt" ]]; then
+    pass "Hub source present: os/hub/CMakeLists.txt"
+
+    # Every source file listed in CMakeLists must exist.
+    missing_src=0
+    while IFS= read -r relative; do
+        [[ -z "$relative" ]] && continue
+        if [[ -f "${HUB_DIR}/${relative}" ]]; then
+            : # checked below in aggregate
+        else
+            fail "CMakeLists references a missing source file: ${relative}"
+            missing_src=$(( missing_src + 1 ))
+        fi
+    done < <(grep -oE 'src/[A-Za-z0-9_./-]+\.(cpp|h)' "${HUB_DIR}/CMakeLists.txt" | sort -u)
+    (( missing_src == 0 )) && pass "all sources referenced by CMakeLists exist"
+
+    missing_qml=0
+    for qml in Main.qml Theme.qml Card.qml HintBar.qml HomeScreen.qml LibraryScreen.qml \
+               SettingsScreen.qml PerformanceScreen.qml NetworkScreen.qml PowerOverlay.qml; do
+        if [[ -f "${HUB_DIR}/qml/${qml}" ]]; then
+            : # counted below
+        else
+            fail "missing Hub QML file: qml/${qml}"
+            missing_qml=$(( missing_qml + 1 ))
+        fi
+    done
+    (( missing_qml == 0 )) && pass "all Hub QML files present"
+
+    # QML loads Main.qml from this directory; the path is compiled in.
+    if grep -q 'set(RCAN_QML_DIR "/usr/local/share/rcan/hub"' "${HUB_DIR}/CMakeLists.txt"; then
+        pass "Hub QML install path matches the session configuration"
+    else
+        fail "Hub QML install path does not match /usr/local/share/rcan/hub"
+    fi
+
+    if grep -q '"/usr/local/lib/rcan/rcan-helper"' "${HUB_DIR}/CMakeLists.txt" \
+       || grep -q 'lib/rcan' "${HUB_DIR}/CMakeLists.txt"; then
+        pass "helper installs to lib/rcan"
+    else
+        warn "helper install destination is not lib/rcan"
+    fi
+
+    if grep -q 'pkg_check_modules(SDL3' "${HUB_DIR}/CMakeLists.txt"; then
+        pass "CMake resolves SDL3 through pkg-config (Arch package layout)"
+    else
+        warn "SDL3 is not resolved through pkg-config"
+    fi
+
+    if [[ -x "${AIROOTFS}/usr/local/bin/rcan-hub" ]]; then
+        pass "rcan-hub binary is built and staged in the profile"
+    else
+        warn "rcan-hub is not built yet (run ./os/scripts/build-hub.sh before mkarchiso)"
+    fi
+
+    if command -v qmllint >/dev/null 2>&1; then
+        qmllint_args=()
+        [[ -n "${QML_IMPORT_PATH:-}" ]] && qmllint_args=(-I "${QML_IMPORT_PATH}")
+        if qmllint "${qmllint_args[@]}" "${HUB_DIR}"/qml/*.qml 2>/tmp/rcan-qmllint.log; then
+            pass "qmllint reports no errors"
+        else
+            if grep -qi 'error' /tmp/rcan-qmllint.log; then
+                fail "qmllint reported errors: $(grep -i 'error' /tmp/rcan-qmllint.log | head -n3 | tr '\n' ' ')"
+            else
+                pass "qmllint reported warnings only (context properties are not known statically)"
+            fi
+        fi
+    else
+        warn "qmllint not installed; QML syntax not verified"
+    fi
+else
+    fail "Hub source tree missing (os/hub/CMakeLists.txt)"
+fi
+
+helper_unit="rcan-helper.service"
+if [[ -f "${AIROOTFS}/etc/systemd/system/${helper_unit}" ]]; then
+    pass "unit present: ${helper_unit}"
+else
+    fail "unit missing: ${helper_unit}"
+fi
+if [[ -L "${AIROOTFS}/etc/systemd/system/multi-user.target.wants/${helper_unit}" ]]; then
+    pass "unit enabled: ${helper_unit}"
+else
+    fail "unit not enabled: ${helper_unit}"
+fi
+
+if [[ -f "${AIROOTFS}/etc/dbus-1/system.d/org.rcangames.Helper1.conf" ]] \
+   && grep -q 'org.rcangames.Helper1' "${AIROOTFS}/etc/dbus-1/system.d/org.rcangames.Helper1.conf"; then
+    pass "D-Bus policy for org.rcangames.Helper1 present"
+else
+    fail "D-Bus policy for the helper missing"
+fi
+
+if grep -q 'NetworkManager.enable-disable-wifi' \
+        "${AIROOTFS}/etc/polkit-1/rules.d/50-rcan-lockdown.rules" 2>/dev/null; then
+    pass "polkit allows the Hub to toggle Wi-Fi"
+else
+    fail "polkit rule does not allow org.freedesktop.NetworkManager.enable-disable-wifi"
+fi
+
+if grep -q '/usr/lib/qt6/' "${AIROOTFS}/etc/apparmor.d/rcan-hub" 2>/dev/null; then
+    pass "AppArmor profile grants the Qt runtime the Hub needs"
+else
+    fail "AppArmor rcan-hub profile has no Qt runtime rules; the Hub would not start"
+fi
+
+# The Hub must launch stores only through the allow-listed launcher.
+if grep -rq 'rcan-launch' "${HUB_DIR}/src/hubcontroller.cpp" 2>/dev/null; then
+    pass "Hub launches stores through rcan-launch"
+else
+    fail "Hub does not use rcan-launch; store launching would bypass the allow-list"
 fi
 
 # ---------------------------------------------------------------------------

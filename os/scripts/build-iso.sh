@@ -21,6 +21,7 @@ WORK_DIR="/var/tmp/rcan-archiso-work"
 OUT_DIR="${SCRIPT_DIR}/../../out"
 KEEP=0
 MIN_FREE_GB=25
+BUILD_HUB=1
 
 log()  { printf '[build-iso] %s\n' "$*" >&2; }
 die()  { printf '[build-iso] ERROR: %s\n' "$*" >&2; exit 1; }
@@ -42,6 +43,7 @@ while (( $# )); do
         --work)       WORK_DIR="${2:?--work needs a directory}"; shift 2 ;;
         --out)        OUT_DIR="${2:?--out needs a directory}"; shift 2 ;;
         --keep)       KEEP=1; shift ;;
+        --no-hub)     BUILD_HUB=0; shift ;;
         --clean-only) CLEAN_ONLY=1; shift ;;
         -h|--help)    usage; exit 0 ;;
         *)            die "unknown option: $1" ;;
@@ -77,6 +79,16 @@ fi
 free_gb="$(df -Pk --output=avail "$(dirname -- "$WORK_DIR")" 2>/dev/null | tail -n1 | awk '{printf "%d", $1/1048576}')"
 if [[ -n "$free_gb" ]] && (( free_gb < MIN_FREE_GB )); then
     die "not enough free space in $(dirname -- "$WORK_DIR"): ${free_gb} GiB available, ${MIN_FREE_GB} GiB required"
+fi
+
+# ---- Hub (Module 3) --------------------------------------------------------
+# The session runs /usr/local/bin/rcan-hub, so the ISO is only useful with it
+# built. --no-hub exists for debugging a broken Hub build.
+if (( BUILD_HUB )); then
+    log "building RCAN Games Hub and rcan-helper"
+    "${SCRIPT_DIR}/build-hub.sh" || die "Hub build failed; the session would have no client"
+else
+    log "WARNING: --no-hub given, the ISO will boot into the diagnostic status screen"
 fi
 
 mkdir -p -- "$WORK_DIR" "$OUT_DIR"

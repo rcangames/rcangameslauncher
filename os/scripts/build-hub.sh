@@ -1,0 +1,128 @@
+#!/usr/bin/env bash
+# RCAN Games OS - build the Hub and its privileged helper (Module 3)
+#
+# Compiles os/hub into the archiso profile so that mkarchiso packages prebuilt
+# binaries. Building on the host (instead of inside the ISO chroot) keeps gcc,
+# cmake and Qt headers out of the shipped image and makes the build cacheable.
+#
+# Requirements (Arch host):
+#   pacman -S --needed base-devel cmake ninja pkgconf qt6-base qt6-declarative sdl3
+#
+# Output (git-ignored build artifacts inside the profile):
+#   os/profile/airootfs/usr/local/bin/rcan-hub
+#   os/profile/airootfs/usr/local/lib/rcan/rcan-helper
+#   os/profile/airootfs/usr/local/share/rcan/hub/*.qml
+
+set -euo pipefail
+
+export RCAN_LOG_TAG="build-hub"
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+HUB_SRC="$(cd -- "${SCRIPT_DIR}/../hub" && pwd)"
+AIROOTFS="$(cd -- "${SCRIPT_DIR}/../profile/airootfs" && pwd)"
+BUILD_DIR="${RCAN_HUB_BUILD_DIR:-/var/tmp/rcan-hub-build}"
+STAGE_DIR="${BUILD_DIR}/stage"
+CLEAN=0
+
+log() { printf '[build-hub] %s\n' "$*" >&2; }
+die() { printf '[build-hub] ERROR: %s\n' "$*" >&2; exit 1; }
+
+usage() {
+    cat <<'EOF'
+Usage: ./os/scripts/build-hub.sh [--clean] [--build-dir DIR]
+
+  --clean          remove the build directory first
+  --build-dir DIR  CMake build directory (default /var/tmp/rcan-hub-build)
+EOF
+}
+
+while (( $# )); do
+    case "$1" in
+        --clean)     CLEAN=1; shift ;;
+        --build-dir) BUILD_DIR="${2:?--build-dir needs a path}"; STAGE_DIR="${BUILD_DIR}/stage"; shift 2 ;;
+        -h|--help)   usage; exit 0 ;;
+        *)           die "unknown option: $1" ;;
+    esac
+done
+
+# ---- preflight -------------------------------------------------------------
+for tool in cmake pkg-config; do
+    command -v "$tool" >/dev/null 2>&1 || die "$tool is not installed"
+done
+
+if ! command -v ninja >/dev/null 2>&1 && ! command -v make >/dev/null 2>&1; then
+    die "neither ninja nor make is installed"
+fi
+
+if ! pkg-config --exists sdl3; then
+    die "SDL3 development files not found. Install: pacman -S sdl3"
+fi
+
+if ! pkg-config --exists Qt6Core 2>/dev/null \
+   && [[ ! -f /usr/lib/cmake/Qt6/Qt6Config.cmake ]] \
+   && [[ ! -f /usr/lib64/cmake/Qt6/Qt6Config.cmake ]]; then
+    die "Qt6 development files not found. Install: pacman -S qt6-base qt6-declarative"
+fi
+
+[[ -f "${HUB_SRC}/CMakeLists.txt" ]] || die "missing ${HUB_SRC}/CMakeLists.txt"
+[[ -d "${HUB_SRC}/qml" ]] || die "missing ${HUB_SRC}/qml"
+
+for qml in Main.qml Theme.qml HomeScreen.qml LibraryScreen.qml SettingsScreen.qml \
+           PerformanceScreen.qml NetworkScreen.qml PowerOverlay.qml Card.qml HintBar.qml; do
+    [[ -f "${HUB_SRC}/qml/${qml}" ]] || die "missing QML file: qml/${qml}"
+done
+
+(( CLEAN )) && rm -rf -- "$BUILD_DIR"
+mkdir -p -- "$BUILD_DIR" "$STAGE_DIR"
+
+GENERATOR=()
+if command -v ninja >/dev/null 2>&1; then
+    GENERATOR=(-G Ninja)
+fi
+
+log "source:  ${HUB_SRC}"
+log "build:   ${BUILD_DIR}"
+
+# ---- configure and build ---------------------------------------------------
+cmake -S "$HUB_SRC" -B "$BUILD_DIR" "${GENERATOR[@]}" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr/local \
+    -DRCAN_QML_DIR=/usr/local/share/rcan/hub
+
+cmake --build "$BUILD_DIR" --parallel "$(nproc)"
+
+# ---- stage -----------------------------------------------------------------
+rm -rf -- "${STAGE_DIR:?}"
+mkdir -p -- "$STAGE_DIR"
+
+DESTDIR="$STAGE_DIR" cmake --install "$BUILD_DIR" --strip
+
+for artifact in usr/local/bin/rcan-hub usr/local/lib/rcan/rcan-helper; do
+    [[ -x "${STAGE_DIR}/${artifact}" ]] || die "build produced no ${artifact}"
+done
+
+[[ -f "${STAGE_DIR}/usr/local/share/rcan/hub/Main.qml" ]] \
+    || die "build did not install the QML files"
+
+# ---- copy into the profile -------------------------------------------------
+install -Dm0755 "${STAGE_DIR}/usr/local/bin/rcan-hub"     "${AIROOTFS}/usr/local/bin/rcan-hub"
+install -Dm0755 "${STAGE_DIR}/usr/local/lib/rcan/rcan-helper" "${AIROOTFS}/usr/local/lib/rcan/rcan-helper"
+
+install -d -m0755 "${AIROOTFS}/usr/local/share/rcan/hub"
+for qml in "${STAGE_DIR}"/usr/local/share/rcan/hub/*.qml; do
+    install -Dm0644 "$qml" "${AIROOTFS}/usr/local/share/rcan/hub/$(basename -- "$qml")"
+done
+
+# ---- verify ----------------------------------------------------------------
+file "${AIROOTFS}/usr/local/bin/rcan-hub" | grep -q 'ELF 64-bit' \
+    || die "rcan-hub is not a 64-bit ELF binary"
+
+log "installed: rcan-hub, rcan-helper, $(ls -1 "${AIROOTFS}/usr/local/share/rcan/hub" | wc -l) QML files"
+
+if command -v qmllint >/dev/null 2>&1; then
+    if qmllint --help >/dev/null 2>&1; then
+        log "qmllint available for a manual pass: qmllint ${AIROOTFS}/usr/local/share/rcan/hub/*.qml"
+    fi
+fi
+
+log "done"

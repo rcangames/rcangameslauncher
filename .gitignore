@@ -9,3 +9,8 @@
 *.swp
 *~
 .DS_Store
+
+# Module 3 - Hub build artefacts (produced by os/scripts/build-hub.sh)
+os/profile/airootfs/usr/local/bin/rcan-hub
+os/profile/airootfs/usr/local/lib/rcan/rcan-helper
+os/profile/airootfs/usr/local/share/rcan/hub/

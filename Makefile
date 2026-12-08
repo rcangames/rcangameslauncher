@@ -3,6 +3,7 @@
 # make validate   static checks, no root, no ISO build
 # make validate-online  same, plus verify every package name against Arch
 # make lint       shellcheck on every shipped script (if installed)
+# make hub        compile the Hub and helper into the profile (Arch host)
 # make build      build the ISO (requires Arch Linux + root)
 # make run        boot the newest built ISO in QEMU (UEFI)
 # make run-headless  boot the ISO with a serial console instead
@@ -12,7 +13,7 @@ SHELL := /usr/bin/env bash
 PROFILE := os/profile
 OUT := out
 
-.PHONY: all validate validate-online lint build run run-headless clean help
+.PHONY: all validate validate-online lint hub build run run-headless clean help
 
 help:
 	@sed -n '2,12p' Makefile | sed 's/^# \{0,1\}//'
@@ -34,8 +35,11 @@ lint:
 		$(PROFILE)/airootfs/usr/local/lib/rcan/*
 	@echo "shellcheck: clean"
 
-build:
-	@sudo ./os/scripts/build-iso.sh --out $(OUT)
+hub:
+	@./os/scripts/build-hub.sh
+
+build: hub
+	@sudo ./os/scripts/build-iso.sh --out $(OUT) --no-hub
 
 run:
 	@iso=$$(ls -1t $(OUT)/rcan-games-os-*.iso 2>/dev/null | head -n1); \

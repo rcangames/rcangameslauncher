@@ -148,15 +148,43 @@ derleyici, sshd, dosya paylaşımı, yazıcı servisi, avahi, ModemManager yok.
 
 ---
 
-## 6. Modül sınırları
+## 6. RCAN Games Hub ve ayrıcalıklı yardımcı (Modül 3)
+
+Hub, gamescope içinde çalışan tek istemcidir ve **hiçbir ayrıcalık taşımaz**.
+Üç ayrıcalıklı iş ayrı bir süreçtedir:
+
+```
+rcan-hub (gamer, Qt Quick)
+  ├─ rcan-launch <id>          → mağaza/oyun (allow-list kapısı)
+  ├─ D-Bus logind              → kapat / yeniden başlat / askıya al
+  ├─ D-Bus NetworkManager      → durum, tarama, radyo aç-kapa (salt okuma ağırlıklı)
+  └─ D-Bus rcan-helper (root)  → session.conf yazma, ağa katılma, oturum yenileme
+```
+
+Neden tek yardımcı: alternatif, Hub'ı root yapmak veya oyuncuya geniş polkit
+yetkileri vermek olurdu. İkisi de kilitli konsol hedefiyle çelişir. Yardımcı
+`ProtectSystem=strict`, boş `CapabilityBoundingSet` ve `@system-service` sistem
+çağrısı filtresiyle çalışır; girdi olarak yalnızca önceden tanımlı değer
+kümelerini ve doğrulanmış SSID/şifre dizgelerini kabul eder.
+
+Girdi yolu: SDL3 gamepad olayları Qt tuş olayına çevrilir (`GamepadRouter`).
+Bu, arayüzde tek bir gezinme modeli bırakır: oklar + Enter/Escape. Klavye ve
+kontrolcü aynı kodu kullanır, iki ayrı odak sistemi yoktur.
+
+Arayüz ölçekleme: `Theme.u = pencere yüksekliği / 1080`. DPI algılamaya
+güvenilmez; 4K televizyon ve 1080p monitör aynı oranı görür.
+
+## 7. Modül sınırları
 
 | Modül | Bu depodaki karşılığı |
 |---|---|
 | 1 | `os/profile/` (profil, paketler, önyükleme) + `build-iso.sh` |
 | 2 | `airootfs/etc/{greetd,pam.d,polkit-1,sudoers.d,sysctl.d,apparmor.d,systemd}` + `usr/local/bin/rcan-session` |
-| 3 | `/usr/local/bin/rcan-hub` (bu ağaçta yok) |
-| 4 | mağaza başlatıcıları, Proton/DXVK katmanı, sandbox profilleri |
+| 3 | `os/hub/` (Hub + helper kaynağı), `build-hub.sh`, `rcan-helper.service`, D-Bus politikası |
+| 4 | mağaza başlatıcıları, Proton/DXVK katmanı, sandbox profilleri, kapsam resmi |
 | 5 | kurulum, RCAN Update, rollback |
 
 Modül 2, Modül 4'ün ihtiyaç duyacağı iki kancayı bilerek bırakır:
 `rcan-launch` (tek çalıştırma API'si) ve `session.conf` (görüntü ayarları).
+Modül 3 aynı API'yi kullanır: yeni mağaza eklemek `allowed-programs.conf`
+satırı ve Hub'daki tek bir tanım kaydıdır.
