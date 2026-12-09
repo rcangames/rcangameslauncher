@@ -139,12 +139,12 @@ fi
 
 # A bootable ISO must contain the kernel and the squashfs image.
 if command -v isoinfo >/dev/null 2>&1; then
-    if isoinfo -f -i "$iso" 2>/dev/null | grep -q 'rcan/boot/x86_64/vmlinuz-linux'; then
+    if isoinfo -f -i "$iso" 2>/dev/null | grep -qi '/rcan/boot/x86_64/vmlinuz-linux'; then
         log "kernel present inside ISO: yes"
     else
         die "kernel not found inside the ISO (broken profile)"
     fi
-    if isoinfo -f -i "$iso" 2>/dev/null | grep -q 'rcan/x86_64/airootfs.sfs'; then
+    if isoinfo -f -i "$iso" 2>/dev/null | grep -qi '/rcan/x86_64/airootfs.sfs'; then
         log "airootfs.sfs present inside ISO: yes"
     else
         die "airootfs.sfs not found inside the ISO (broken profile)"
