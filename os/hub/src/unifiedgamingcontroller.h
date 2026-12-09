@@ -28,6 +28,8 @@ public:
     Q_INVOKABLE void connectProvider(const QString &id);
     Q_INVOKABLE void disconnectProvider(const QString &id);
     Q_INVOKABLE void launchGame(const QString &provider, const QString &gameId);
+    Q_INVOKABLE void openProviderClient(const QString &id);
+    Q_INVOKABLE QString clientPath(const QString &id) const;
     Q_INVOKABLE bool isConnected(const QString &id) const;
 
 signals:

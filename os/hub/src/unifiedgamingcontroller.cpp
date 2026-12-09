@@ -3,6 +3,12 @@
 
 #include <QVariantMap>
 #include <QFileInfo>
+#include <QProcess>
+#include <QJsonDocument>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QDir>
+#include <QFile>
 
 UnifiedGamingController::UnifiedGamingController(HubController *hub, QObject *parent)
     : QObject(parent), m_hub(hub), m_settings(QStringLiteral("RCAN"), QStringLiteral("UnifiedGaming"))
@@ -27,6 +33,35 @@ void UnifiedGamingController::saveAccounts()
     m_settings.sync();
 }
 
+QString UnifiedGamingController::clientPath(const QString &id) const
+{
+    if (id == QStringLiteral("steam"))
+        return QFileInfo::exists(QStringLiteral("/usr/bin/steam")) ? QStringLiteral("/usr/bin/steam") : QString();
+    if (id == QStringLiteral("epic") || id == QStringLiteral("gog")) {
+        if (QFileInfo::exists(QStringLiteral("/usr/bin/heroic"))) return QStringLiteral("/usr/bin/heroic");
+        if (QFileInfo::exists(QStringLiteral("/usr/local/bin/heroic"))) return QStringLiteral("/usr/local/bin/heroic");
+        return QString();
+    }
+    if (id == QStringLiteral("xbox")) {
+        if (QFileInfo::exists(QStringLiteral("/usr/bin/greenlight"))) return QStringLiteral("/usr/bin/greenlight");
+        if (QFileInfo::exists(QStringLiteral("/usr/local/bin/greenlight"))) return QStringLiteral("/usr/local/bin/greenlight");
+        if (QFileInfo::exists(QStringLiteral("/usr/bin/xstreaming"))) return QStringLiteral("/usr/bin/xstreaming");
+        return QString();
+    }
+    return QString();
+}
+
+void UnifiedGamingController::openProviderClient(const QString &id)
+{
+    const QString path = clientPath(id);
+    if (path.isEmpty()) {
+        emit message(QStringLiteral("%1 istemcisi kurulu değil").arg(id));
+        return;
+    }
+    QProcess::startDetached(path, QStringList());
+    emit message(QStringLiteral("%1 istemcisi açıldı").arg(id));
+}
+
 void UnifiedGamingController::rebuildProviders()
 {
     m_providers.clear();
@@ -42,6 +77,7 @@ void UnifiedGamingController::rebuildProviders()
         m[QStringLiteral("id")] = p.id;
         m[QStringLiteral("title")] = p.title;
         m[QStringLiteral("connected")] = m_connected.value(p.id, false);
+        m[QStringLiteral("clientInstalled")] = !clientPath(p.id).isEmpty();
         m_providers.append(m);
     }
     emit providersChanged();
@@ -50,6 +86,7 @@ void UnifiedGamingController::rebuildProviders()
 void UnifiedGamingController::rebuildGames()
 {
     m_games.clear();
+    // Steam
     if (m_connected.value(QStringLiteral("steam"), false) && m_hub) {
         const QVariantList list = m_hub->steamGames();
         for (const auto &v : list) {
@@ -65,8 +102,49 @@ void UnifiedGamingController::rebuildGames()
             m_games.append(m);
         }
     }
-    // Epic/GOG/Xbox: only add games when a real integration reports them.
-    // No fake entries.
+    // Epic/GOG from Heroic library (best effort)
+    if (m_connected.value(QStringLiteral("epic"), false) || m_connected.value(QStringLiteral("gog"), false)) {
+        const QString heroicConfig = QDir::homePath() + QStringLiteral("/.config/heroic");
+        // Heroic stores game metadata under store/ or library/
+        QStringList candidateFiles = {
+            heroicConfig + QStringLiteral("/store/library.json"),
+            heroicConfig + QStringLiteral("/library.json"),
+            QDir::homePath() + QStringLiteral("/.local/share/heroic/store/library.json")
+        };
+        for (const QString &path : candidateFiles) {
+            QFile f(path);
+            if (!f.exists()) continue;
+            if (!f.open(QIODevice::ReadOnly)) continue;
+            QJsonDocument doc = QJsonDocument::fromJson(f.readAll());
+            f.close();
+            QJsonArray arr;
+            if (doc.isArray()) arr = doc.array();
+            else if (doc.isObject()) {
+                QJsonObject o = doc.object();
+                if (o.contains(QStringLiteral("games"))) arr = o.value(QStringLiteral("games")).toArray();
+            }
+            for (const auto &val : arr) {
+                QJsonObject g = val.toObject();
+                QString title = g.value(QStringLiteral("title")).toString();
+                if (title.isEmpty()) title = g.value(QStringLiteral("appName")).toString();
+                if (title.isEmpty()) continue;
+                QString provider = g.value(QStringLiteral("store")).toString().toLower();
+                if (provider.isEmpty()) provider = QStringLiteral("epic");
+                if (provider != QStringLiteral("epic") && provider != QStringLiteral("gog")) continue;
+                if (!m_connected.value(provider, false)) continue;
+                QVariantMap m;
+                m[QStringLiteral("title")] = title;
+                m[QStringLiteral("gameId")] = g.value(QStringLiteral("appName")).toString();
+                m[QStringLiteral("provider")] = provider;
+                m[QStringLiteral("installed")] = g.value(QStringLiteral("isInstalled")).toBool(false);
+                m[QStringLiteral("recent")] = false;
+                m[QStringLiteral("favorite")] = false;
+                m[QStringLiteral("update")] = false;
+                m_games.append(m);
+            }
+            break;
+        }
+    }
     emit gamesChanged();
 }
 
@@ -81,10 +159,10 @@ void UnifiedGamingController::refresh()
 void UnifiedGamingController::connectProvider(const QString &id)
 {
     bool ok = false;
-    if (id == QStringLiteral("steam")) ok = connectSteam();
-    else if (id == QStringLiteral("epic")) ok = connectEpic();
-    else if (id == QStringLiteral("gog")) ok = connectGog();
-    else if (id == QStringLiteral("xbox")) ok = connectXbox();
+    if (id == QStringLiteral("steam")) ok = true;
+    else if (id == QStringLiteral("epic")) ok = (clientPath(id).isEmpty() == false);
+    else if (id == QStringLiteral("gog")) ok = (clientPath(id).isEmpty() == false);
+    else if (id == QStringLiteral("xbox")) ok = (clientPath(id).isEmpty() == false);
 
     if (ok) {
         m_connected[id] = true;
@@ -92,8 +170,10 @@ void UnifiedGamingController::connectProvider(const QString &id)
         rebuildProviders();
         rebuildGames();
         emit message(QStringLiteral("%1 bağlandı").arg(id));
+        // Open the client so the user can sign in.
+        openProviderClient(id);
     } else {
-        emit message(QStringLiteral("%1 bağlanamadı (entegrasyon henüz hazır değil)").arg(id));
+        emit message(QStringLiteral("%1 istemcisi kurulu değil").arg(id));
     }
 }
 
@@ -106,55 +186,23 @@ void UnifiedGamingController::disconnectProvider(const QString &id)
     emit message(QStringLiteral("%1 bağlantısı kesildi").arg(id));
 }
 
-void UnifiedGamingController::launchGame(const QString &provider, const QString &gameId)
-{
-    if (provider == QStringLiteral("steam")) {
-        // Delegate to HubController via the existing path.
-        emit message(QStringLiteral("Steam oyunu başlatılıyor: %1").arg(gameId));
-        // hub.launchSteamApp is Q_INVOKABLE; call through queued if needed.
-        if (m_hub) m_hub->launchSteamApp(gameId);
-    } else if (provider == QStringLiteral("epic") || provider == QStringLiteral("gog")) {
-        emit message(QStringLiteral("Heroic üzerinden başlatılıyor: %1").arg(gameId));
-    } else if (provider == QStringLiteral("xbox")) {
-        emit message(QStringLiteral("Xbox istemcisi üzerinden başlatılıyor: %1").arg(gameId));
-    } else {
-        emit message(QStringLiteral("%1 için başlatma henüz desteklenmiyor").arg(provider));
-    }
-}
-
 bool UnifiedGamingController::isConnected(const QString &id) const
 {
     return m_connected.value(id, false);
 }
 
-bool UnifiedGamingController::connectSteam()
+void UnifiedGamingController::launchGame(const QString &provider, const QString &gameId)
 {
-    // Steam is considered connected when its client is installed.
-    return true;
-}
-
-bool UnifiedGamingController::connectEpic()
-{
-    // Epic auth runs inside Heroic. RCAN marks the provider connected when
-    // Heroic is installed; the user signs in through Heroic, not through RCAN.
-    return QFileInfo::exists(QStringLiteral("/usr/bin/heroic"))
-        || QFileInfo::exists(QStringLiteral("/usr/local/bin/heroic"));
-}
-
-bool UnifiedGamingController::connectGog()
-{
-    // GOG auth runs inside Heroic or lgogdownloader. RCAN marks the provider
-    // connected when one of them is installed.
-    return QFileInfo::exists(QStringLiteral("/usr/bin/heroic"))
-        || QFileInfo::exists(QStringLiteral("/usr/local/bin/heroic"))
-        || QFileInfo::exists(QStringLiteral("/usr/bin/lgogdownloader"));
-}
-
-bool UnifiedGamingController::connectXbox()
-{
-    // Xbox auth runs inside an open-source streaming client (Greenlight or
-    // XStreaming). RCAN marks the provider connected when one is installed.
-    return QFileInfo::exists(QStringLiteral("/usr/bin/greenlight"))
-        || QFileInfo::exists(QStringLiteral("/usr/bin/xstreaming"))
-        || QFileInfo::exists(QStringLiteral("/usr/local/bin/greenlight"));
+    if (provider == QStringLiteral("steam")) {
+        emit message(QStringLiteral("Steam oyunu başlatılıyor: %1").arg(gameId));
+        if (m_hub) m_hub->launchSteamApp(gameId);
+    } else if (provider == QStringLiteral("epic") || provider == QStringLiteral("gog")) {
+        emit message(QStringLiteral("Heroic üzerinden başlatılıyor: %1").arg(gameId));
+        openProviderClient(provider);
+    } else if (provider == QStringLiteral("xbox")) {
+        emit message(QStringLiteral("Xbox istemcisi üzerinden başlatılıyor: %1").arg(gameId));
+        openProviderClient(provider);
+    } else {
+        emit message(QStringLiteral("%1 için başlatma henüz desteklenmiyor").arg(provider));
+    }
 }
