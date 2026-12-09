@@ -45,6 +45,7 @@ dosfstools
 gptfdisk
 parted
 efibootmgr
+syslinux
 cryptsetup
 less
 which
