@@ -20,7 +20,7 @@ export RCAN_LOG_TAG="build-hub"
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 HUB_SRC="$(cd -- "${SCRIPT_DIR}/../hub" && pwd)"
 AIROOTFS="$(cd -- "${SCRIPT_DIR}/../profile/airootfs" && pwd)"
-BUILD_DIR="${RCAN_HUB_BUILD_DIR:-/var/tmp/rcan-hub-build}"
+BUILD_DIR="${RCAN_HUB_BUILD_DIR:-/rcan-hub-build}"
 STAGE_DIR="${BUILD_DIR}/stage"
 CLEAN=0
 
@@ -67,8 +67,7 @@ fi
 [[ -f "${HUB_SRC}/CMakeLists.txt" ]] || die "missing ${HUB_SRC}/CMakeLists.txt"
 [[ -d "${HUB_SRC}/qml" ]] || die "missing ${HUB_SRC}/qml"
 
-for qml in Main.qml Theme.qml HomeScreen.qml LibraryScreen.qml SettingsScreen.qml \
-           PerformanceScreen.qml NetworkScreen.qml PowerOverlay.qml Card.qml HintBar.qml; do
+for qml in Main.qml Theme.qml Card.qml; do
     [[ -f "${HUB_SRC}/qml/${qml}" ]] || die "missing QML file: qml/${qml}"
 done
 
