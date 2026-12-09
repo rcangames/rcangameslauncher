@@ -24,78 +24,43 @@ jobs:
   build-iso:
     name: Build and verify ISO
     runs-on: ubuntu-latest
-    container:
-      image: archlinux:latest
-      options: --privileged
-    timeout-minutes: 120
+    timeout-minutes: 180
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Initialize pacman keyring
-        run: |
-          set -e
-          pacman-key --init
-          pacman-key --populate archlinux
-
-      - name: Install build dependencies
-        run: |
-          set -e
-          pacman -Syu --noconfirm
-          pacman -S --needed --noconfirm \
-            archiso \
-            base-devel \
-            cmake \
-            ninja \
-            pkgconf \
-            qt6-base \
-            qt6-declarative \
-            qt6-shadertools \
-            sdl3 \
-            shellcheck \
-            cdrtools \
-            squashfs-tools \
-            rsync \
-            parted \
-            dosfstools \
-            btrfs-progs \
-            e2fsprogs \
-            efibootmgr \
-            systemd
-
-      - name: Validate profile
-        run: |
-          set -e
-          ./os/scripts/validate-profile.sh
-
-      - name: Build Hub
-        run: |
-          set -e
-          ./os/scripts/build-hub.sh
-
-      - name: Build ISO
-        run: |
-          set -e
-          if [ "${{ github.event.inputs.keep_work }}" = "true" ]; then
-            sudo ./os/scripts/build-iso.sh --keep --out ./out
-          else
-            sudo ./os/scripts/build-iso.sh --out ./out
-          fi
-
-      - name: Verify ISO
-        run: |
-          set -e
-          iso=$(ls -1 ./out/rcan-games-os-*.iso | head -n1)
-          test -n "$iso"
-          ./os/scripts/verify-iso.sh "$iso"
-
-      - name: Create SHA256
-        run: |
-          set -e
-          cd ./out
-          sha256sum rcan-games-os-*.iso > rcan-games-os.iso.sha256
-          cat rcan-games-os.iso.sha256
+      - name: Build ISO in Arch VM
+        uses: uraimo/run-on-arch-action@v2
+        with:
+          arch: x86_64
+          distro: archlinux
+          githubToken: ${{ github.token }}
+          # Give the VM enough room and time for the multi-gigabyte build.
+          vmMemory: 4G
+          setup: |
+            pacman -Syu --noconfirm
+            pacman -S --needed --noconfirm \
+              archiso base-devel cmake ninja pkgconf \
+              qt6-base qt6-declarative qt6-shadertools sdl3 \
+              shellcheck cdrtools squashfs-tools rsync parted \
+              dosfstools btrfs-progs e2fsprogs efibootmgr systemd
+          run: |
+            set -e
+            cd "${GITHUB_WORKSPACE}"
+            ./os/scripts/validate-profile.sh
+            ./os/scripts/build-hub.sh
+            if [ "${{ github.event.inputs.keep_work }}" = "true" ]; then
+              sudo ./os/scripts/build-iso.sh --keep --out ./out
+            else
+              sudo ./os/scripts/build-iso.sh --out ./out
+            fi
+            iso=$(ls -1 ./out/rcan-games-os-*.iso | head -n1)
+            test -n "$iso"
+            ./os/scripts/verify-iso.sh "$iso"
+            cd ./out
+            sha256sum rcan-games-os-*.iso > rcan-games-os.iso.sha256
+            cat rcan-games-os.iso.sha256
 
       - name: Upload ISO artifact
         if: ${{ github.event.inputs.upload_iso != 'false' }}
@@ -114,6 +79,5 @@ jobs:
           name: build-logs
           path: |
             ./out/*.log
-            /var/tmp/rcan-archiso-work
           retention-days: 7
           if-no-files-found: ignore
