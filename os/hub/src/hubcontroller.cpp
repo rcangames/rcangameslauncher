@@ -189,7 +189,9 @@ void HubController::runNextCheck()
 
 QString HubController::recentFilePath() const
 {
-    QString base = QStandardPaths::writableLocation(QStandardPaths::StateLocation);
+    // Same resolution the shell tools use ($XDG_STATE_HOME/rcan), so the Hub
+    // and rcan-launch always agree on where the recent list lives.
+    QString base = qEnvironmentVariable("XDG_STATE_HOME");
     if (base.isEmpty())
         base = QDir::homePath() + QStringLiteral("/.local/state");
     QDir dir(base + QStringLiteral("/rcan"));

@@ -22,11 +22,12 @@ Linux Kernel -> systemd -> greetd -> gamer (otomatik oturum) -> gamescope -> RCA
 | MODÜL 4 | Steam/Epic/GOG/xCloud başlatıcıları, Proton-GE, DXVK, sandbox | Sırada |
 | MODÜL 5 | Kurulum, disk bölümleme, RCAN Update, rollback, kurtarma | Sırada |
 
-> **Doğrulama durumu:** Statik doğrulamalar çalıştırıldı: profil doğrulayıcı
-> (152 kontrol, 0 hata), 82 paket adı Arch depolarında, `shellcheck` temiz,
-> QML `qmllint` 0 hata. **Hub'ın C++ kodu ve ISO bu ortamda derlenmedi**
-> (Arch host + Qt6 başlıkları gerekir) ve **hiçbir bileşen fiziksel donanımda
-> çalıştırılmadı**. `docs/testing.md` her testin durumunu tek tek yazar.
+> **Doğrulama durumu:** Hub'ın C++ kodu **derlendi** (Ubuntu 24.04, Qt 6.4.2
+> başlıkları, SDL3 3.4.22 kaynaktan) ve Hub **headless olarak açıldı** (offscreen
+> platform, yazılım çizimi) — QML hatası yok. Ayrıca: profil doğrulayıcı
+> (152 kontrol, 0 hata), 82 paket adı resmi Arch depolarında, `shellcheck` temiz,
+> `qmllint` 0 hata. **Arch üzerinde derleme, ISO üretimi ve donanım testi
+> yapılmadı.** `docs/testing.md` her testin durumunu tek tek yazar.
 
 ---
 
@@ -142,8 +143,8 @@ Ayrıntı: [`docs/module-2-session-and-security.md`](docs/module-2-session-and-s
 
 1. **Hiçbir şey fiziksel donanımda test edilmedi.** AMD/Intel/NVIDIA, ses,
    Bluetooth, kontrolcü, güç ve ağ testleri test tezgâhı gerektirir.
-2. **Hub'ın C++ kodu ve ISO bu ortamda derlenmedi.** `make hub` ve
-   `sudo ./os/scripts/build-iso.sh` ilk gerçek derleme kapılarıdır.
+2. **Arch üzerinde derleme ve ISO üretimi yapılmadı.** Kod Ubuntu + Qt 6.4.2
+   ile derlendi; Arch'ın Qt 6.9/6.10 sürümüyle `make hub` ilk gerçek kapıdır.
 3. **Heroic Games Launcher AUR'da.** Resmi depoda yok; Modül 4 imzalı yerel
    depoya alacak. Bu yüzden Epic ve GOG kutucukları şimdilik "Kurulu değil".
 4. **Xbox Cloud Gaming** `chromium` olmadığı için "Kurulu değil" (Modül 4).

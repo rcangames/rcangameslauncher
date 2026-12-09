@@ -69,7 +69,7 @@ QString gpuDriver()
     for (const QString &card : cards) {
         if (card.contains(QLatin1Char('-')))
             continue; // connectors like card0-DP-1
-        const QFile file(QStringLiteral("/sys/class/drm/%1/device/uevent").arg(card));
+        QFile file(QStringLiteral("/sys/class/drm/%1/device/uevent").arg(card));
         if (!file.open(QIODevice::ReadOnly))
             continue;
         const QString content = QString::fromUtf8(file.readAll());
@@ -192,7 +192,7 @@ void SystemInfo::refresh()
                                                .arg((int(uptimeSeconds) % 3600) / 60));
     stats.insert(QStringLiteral("temperature"), maxTemperature());
     stats.insert(QStringLiteral("gpuDriver"), gpuDriver());
-    stats.insert(QStringLiteral("kernel"), QSysInfo::kernelRelease());
+    stats.insert(QStringLiteral("kernel"), QSysInfo::kernelVersion());
     stats.insert(QStringLiteral("arch"), QSysInfo::currentCpuArchitecture());
     stats.insert(QStringLiteral("controllers"), controllerCount());
     stats.insert(QStringLiteral("security"), readSecurityState());

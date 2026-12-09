@@ -13,6 +13,8 @@ komutunu, beklenen sonucunu ve **bu depo ortamında çalıştırılıp
 | Paket adları | `./os/scripts/validate-profile.sh --online` | **OK** — 82/82 paket resmi Arch deposunda |
 | Shell lint | `shellcheck -x --severity=warning ...` | **temiz** |
 | Sözdizimi (shell) | `bash -n` (tüm betikler) | **temiz** |
+| C++ derlemesi | `cmake --build` (Qt 6.4.2, SDL3 3.4.22) | **0 hata** — 4 derleme hatası bulundu ve düzeltildi |
+| Hub'ı açma | `QT_QPA_PLATFORM=offscreen ./rcan-hub` | Main.qml yüklendi, QML uyarısı yok (1 QML hatası bulundu ve düzeltildi) |
 | QML sözdizimi + tipler | `qmllint os/hub/qml/*.qml` (Qt 6.12) | **0 hata** (yalnız bağlam özellikleri için uyarı) |
 | Betik davranışı | taklit kökte `rcan-status-screen --report`, `rcan-launch --list/--check`, `security-check.sh` | rapor/ret davranışları doğru |
 
@@ -21,8 +23,10 @@ etmiyordu. Düzeltildi.
 
 ## Çalıştırılmayanlar ve nedeni
 
-- **Hub ve yardımcı derlemesi** (`build-hub.sh`): Qt6 başlıkları, cmake ve Arch
-  host gerekir; bu ortamda yok.
+- **Arch üzerinde `build-hub.sh`**: Arch host gerekir. Aynı kaynak Ubuntu
+  24.04 + Qt 6.4.2 ile derlendi; Arch'ın Qt sürümü farklı olduğu için o derleme
+  hâlâ yapılmadı.
+- **Gerçek ekran, kontrolcü, güç, ağ**: donanım ve sistem yolu gerekir.
 - **ISO derlemesi** (`mkarchiso`): Arch Linux + root + loop mount gerekir.
 - **UEFI/BIOS açılış, oturum, ses, Bluetooth, kontrolcü, güç, ağ, GPU, RAM
   ölçümü**: fiziksel donanım gerekir.

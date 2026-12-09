@@ -1,9 +1,17 @@
 # MODÜL 3 — RCAN Games Hub
 
-**Durum:** kaynak tamamlandı. QML statik olarak denetlendi (qmllint, 0 hata).
-**C++ derlenmedi ve hiçbir bileşen donanımda çalıştırılmadı** — bu ortamda Qt6
-geliştirme başlıkları ve bir Arch host yok. Derleme kapısı
-`os/scripts/build-hub.sh`, çalıştırma kapısı test listesi (bölüm 11).
+**Durum:** kaynak tamamlandı, **C++ derlendi**, Hub headless olarak açıldı.
+
+| Ne | Nerede | Sonuç |
+|---|---|---|
+| Derleme | Ubuntu 24.04, Qt 6.4.2 başlıkları, SDL3 3.4.22 (kaynaktan), GCC 13 | **0 hata**, iki ikili üretildi |
+| Hub'ı başlatma | `QT_QPA_PLATFORM=offscreen`, yazılım çizimi | Main.qml yüklendi, 8 s ayakta kaldı, QML uyarısı yok |
+| Yardımcı | `./rcan-helper` | yalnızca "sistem yolu yok" hatası (beklenen), çökme yok |
+| Arch üzerinde derleme | `./os/scripts/build-hub.sh` | **yapılmadı** |
+| Donanımda çalıştırma | — | **yapılmadı** |
+
+Bu derleme Qt 6.4.2 ile yapıldı; ISO Qt 6.9/6.10 taşır. Derleme sırasında
+bulunan 4 hata ve 1 QML hatası aşağıda. Donanım gerektiren işler bölüm 12'de.
 
 ---
 
@@ -232,10 +240,26 @@ ve ELF 64-bit olduğunu doğrular.
 
 ---
 
+## 9b. Derleme sırasında bulunan ve düzeltilen hatalar
+
+| # | Hata | Dosya | Düzeltme |
+|---|---|---|---|
+| 1 | `QStandardPaths::StateLocation` diye bir enum yok | `hubcontroller.cpp` | `$XDG_STATE_HOME`, boşsa `~/.local/state` (kabuk araçlarıyla aynı yol) |
+| 2 | `const QFile` üzerinde `open()/readAll()` çağrısı | `systeminfo.cpp` | `const` kaldırıldı |
+| 3 | `QSysInfo::kernelRelease()` yok | `systeminfo.cpp` | `QSysInfo::kernelVersion()` |
+| 4 | `Keys` eklentisi `Window`'a bağlıydı; Qt bunu yok sayar (`Keys` yalnız `Item`'da çalışır) → klavye ve kontrolcü gezinmesi ölüydü | `Main.qml` | Tüm içerik `root` adlı `Item` içine alındı, tuş işleyiciler oraya taşındı, odak verildi |
+
+4 numaralı hata yalnızca çalıştırınca görüldü: Qt başlangıçta
+`Could not attach Keys property to: Main_QMLTYPE is not an Item` uyarısını bastı.
+Düzeltmeden sonra uyarı yok.
+
 ## 10. Doğrulama (bu ortamda çalıştırılan)
 
 | Kontrol | Komut | Sonuç |
 |---|---|---|
+| C++ derlemesi | `cmake -S os/hub -B build && cmake --build build` (Qt 6.4.2, SDL3 3.4.22) | **0 hata**; `rcan-hub` 290 KB, `rcan-helper` 77 KB |
+| Hub'ı açma | `QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software ./rcan-hub` | Main.qml yüklendi, QML hatası/uyarısı yok, süreç ayakta kaldı |
+| Yardımcıyı açma | `./rcan-helper` | "System bus is not available" (bu makinede sistem yolu yok), çökme yok |
 | QML sözdizimi + tip çözümleme | `qmllint qml/*.qml` (Qt 6.12) | **0 hata**; yalnızca bağlam özellikleri (`hub`, `theme`) için "unqualified access" uyarıları |
 | Profil doğrulama | `./os/scripts/validate-profile.sh` | **152 pass, 0 fail** (Modül 3 bölümü dahil) |
 | Paket adları | `validate-profile.sh --online` | 82/82 resmi depoda |
@@ -299,10 +323,12 @@ evtest /dev/input/eventX               # A/B/ok tuşları Qt tuşuna dönüşür
 
 ## 12. Bilinen sınırlamalar
 
-1. **C++ derlenmedi.** İlk `make hub` gerçek derleme kapısıdır; derleme hatası
-   çıkarsa bu belge güncellenmelidir.
-2. **Donanımda çalıştırılmadı.** Kontrolcü, güç, ağ ve mağaza akışları
-   doğrulanmadı.
+1. **Arch üzerinde derlenmedi.** Derleme Ubuntu 24.04 + Qt 6.4.2 ile yapıldı.
+   Arch'ın Qt 6.9/6.10 sürümü ve `sdl3` paketinin pkg-config çıktısı farklı
+   olabilir; ilk `make hub` gerçek kapıdır.
+2. **Donanımda çalıştırılmadı.** Kontrolcü, güç, ağ, mağaza başlatma ve gerçek
+   Wayland/gamescope yüzeyi doğrulanmadı. Hub yalnızca `offscreen` platformunda,
+   yazılım çizimiyle açıldı — ekran görüntüsü alınmadı, tuşa basılmadı.
 3. **Kapak resmi yok.** Kutucuklar mağaza baş harflerini gösterir (ST, EP, GO,
    XB). Modül 4 gerçek kapakları ekleyecek.
 4. **Ekran klavyesi yok.** Wi-Fi şifresi fiziksel klavye ile girilir; yalnızca
@@ -315,6 +341,8 @@ evtest /dev/input/eventX               # A/B/ok tuşları Qt tuşuna dönüşür
    edilmedi.
 9. **Kırpma yok.** `qmllint` bağlam özelliklerini statik olarak bilemez; QML'de
    yazım hatası olan bir bağlam özelliği ancak çalışırken görülür.
+10. **Klavye/kontrolcü yolu denenmedi.** `Main.qml` odak ve tuş işleyicileri
+    düzeltildi ve uyarı kayboldu, ama gerçek bir tuş olayı gönderilmedi.
 
 ---
 
