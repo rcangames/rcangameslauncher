@@ -59,8 +59,9 @@ implemented. The project is at v1.0 beta and is not validated on physical hardwa
 - Shellcheck: no warnings after fixes.
 
 ## 8. Remaining tasks
-- Build ISO via GitHub Actions (workflow_dispatch).
-- Implement real Epic/GOG/Xbox account integration (requires SDK/API research).
+- Build ISO via GitHub Actions (workflow_dispatch) — trigger manually.
+- Real Epic/GOG OAuth inside RCAN (requires API keys; currently delegated to Heroic).
+- Real Xbox auth inside RCAN (requires API keys; currently delegated to client).
 - Implement download/install management in RCAN UI.
 - Capture real screenshots (needs Xvfb/scrot or VM).
 - Validate on physical hardware.
