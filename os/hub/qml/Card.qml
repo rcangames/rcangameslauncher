@@ -23,21 +23,23 @@ Item {
         id: body
         anchors.fill: parent
         radius: card.theme ? card.theme.radius : 18
-        color: card.focused
-               ? (card.theme ? card.theme.surfaceFocus : "#262631")
-               : (card.theme ? card.theme.surface : "#13131a")
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: card.focused
+                ? (card.theme ? card.theme.surfaceFocus : "#262631")
+                : (card.theme ? card.theme.surface : "#13131a") }
+            GradientStop { position: 1.0; color: card.focused
+                ? (card.theme ? card.theme.surfaceRaised : "#1b1b24")
+                : (card.theme ? card.theme.bgTop : "#0d0d12") }
+        }
         border.width: card.focused ? Math.round(3 * (card.theme ? card.theme.u : 1)) : 1
         border.color: card.focused ? card.accent : (card.theme ? card.theme.divider : "#2a2a35")
         opacity: card.available ? 1.0 : 0.45
 
-        Behavior on color {
-            ColorAnimation { duration: 120 }
-        }
         Behavior on scale {
-            NumberAnimation { duration: 120; easing.type: Easing.OutQuad }
+            NumberAnimation { duration: 180; easing.type: Easing.OutBack }
         }
 
-        scale: card.focused ? 1.03 : 1.0
+        scale: card.focused ? 1.05 : 1.0
 
         // Monogram block, standing in for store artwork until Module 4 ships
         // real cover art. It is drawn from the store id, never a fake image.

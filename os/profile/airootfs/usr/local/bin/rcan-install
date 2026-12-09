@@ -240,7 +240,7 @@ if [[ "$FILESYSTEM" == "btrfs" ]]; then
     rsync -aHAX --numeric-ids "$ROOT_MOUNT/$RCAN_STAGE_NAME/var/log/" "$ROOT_MOUNT/var/log/"
 fi
 
-rm -rf -- "$ROOT_MOUNT/$RCAN_STAGE_NAME"
+rm -rf -- "${ROOT_MOUNT:?}/${RCAN_STAGE_NAME:?}"
 
 # ---- system configuration --------------------------------------------------
 ROOT_UUID="$(rcan_install_uuid "$ROOT_PART")"
@@ -387,7 +387,7 @@ EOF
 rcan_log "enabling system services"
 for unit in greetd.service rcan-helper.service rcan-firstboot.service \
             rcan-security-check.service NetworkManager.service bluetooth.service \
-            rcan-update-boot-ok.service; do
+            systemd-resolved.service apparmor.service rcan-update-boot-ok.service; do
     if [[ -f "$ROOT_MOUNT/etc/systemd/system/$unit" || -f "$ROOT_MOUNT/usr/lib/systemd/system/$unit" ]]; then
         rcan_install_chroot "$ROOT_MOUNT" systemctl enable "$unit" >/dev/null 2>&1 \
             || rcan_warn "could not enable $unit"

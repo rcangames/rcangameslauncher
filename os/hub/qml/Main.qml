@@ -31,6 +31,7 @@ Window {
 
     property int screenIndex: 0
     property bool powerOpen: false
+    property bool perfOpen: false
     property string toastText: ""
     property bool toastError: false
     readonly property var screenNames: ["Platformlar", "Oyunlarım", "Ayarlar", "Performans", "Ağ",
@@ -78,7 +79,12 @@ Window {
         repeat: true
         triggeredOnStart: true
         property string clockText: ""
-        onTriggered: clockText = Qt.formatTime(new Date(), "HH:mm")
+        property string dateText: ""
+        onTriggered: {
+            const now = new Date()
+            clockText = Qt.formatTime(now, "HH:mm")
+            dateText = Qt.formatDate(now, "dd MMM")
+        }
     }
 
     Connections {
@@ -148,6 +154,9 @@ Window {
         Keys.onPressed: (event) => {
             if (event.key === Qt.Key_M) {
                 window.powerOpen = true
+                event.accepted = true
+            } else if (event.key === Qt.Key_P) {
+                window.perfOpen = !window.perfOpen
                 event.accepted = true
             } else if (event.key === Qt.Key_BracketRight) {
                 window.cycleScreen(1)
@@ -248,13 +257,25 @@ Window {
                     font.pixelSize: theme.smallSize
                 }
 
-                Text {
+                Column {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: clockTimer.clockText
-                    color: theme.text
-                    font.family: theme.fontFamily
-                    font.pixelSize: theme.px(26)
-                    font.bold: true
+                    spacing: theme.px(2)
+
+                    Text {
+                        text: clockTimer.clockText
+                        color: theme.text
+                        font.family: theme.fontFamily
+                        font.pixelSize: theme.px(24)
+                        font.bold: true
+                        horizontalAlignment: Text.AlignRight
+                    }
+                    Text {
+                        text: clockTimer.dateText
+                        color: theme.textFaint
+                        font.family: theme.fontFamily
+                        font.pixelSize: theme.hintSize
+                        horizontalAlignment: Text.AlignRight
+                    }
                 }
             }
 
@@ -477,6 +498,14 @@ Window {
             window: window
             visible: window.powerOpen
             focus: window.powerOpen
+        }
+
+        PerformanceOverlay {
+            id: perfOverlay
+            anchors.fill: parent
+            theme: theme
+            window: window
+            open: window.perfOpen
         }
     }
 }

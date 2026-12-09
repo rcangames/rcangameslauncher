@@ -23,6 +23,8 @@ QtObject {
     readonly property color surfaceFocus: "#262631"
     readonly property color accent: "#e31b23"
     readonly property color accentSoft: "#8e1116"
+    readonly property color accentGlow: "#40e31b23"
+    readonly property color surfaceGlass: "#1a1a24"
     readonly property color text: "#f4f4f7"
     readonly property color textDim: "#9c9caa"
     readonly property color textFaint: "#63636f"

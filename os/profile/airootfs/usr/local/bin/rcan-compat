@@ -352,7 +352,7 @@ cmd_proton_remove() {
     [[ "$tag" =~ ^[A-Za-z0-9._-]+$ ]] || rcan_die "invalid tag '$tag'"
     root="$(rcan_compat_proton_root)"
     [[ -d "$root/$tag" ]] || rcan_die "Proton-GE '$tag' is not installed"
-    rm -rf -- "$root/$tag"
+    rm -rf -- "${root:?}/${tag:?}"
     rcan_log "Proton-GE '$tag' removed"
 }
 

@@ -22,7 +22,7 @@ endif()
 # /usr/lib/pkgconfig/sdl3.pc; the CMake config package name has changed between
 # SDL3 releases, pkg-config has not.
 # ---------------------------------------------------------------------------
-find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Qml Quick DBus)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick DBus)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(SDL3 REQUIRED IMPORTED_TARGET sdl3)
 
