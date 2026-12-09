@@ -2,6 +2,7 @@
 # RCAN Games OS - ISO build driver (Module 1)
 #
 # Wraps mkarchiso. It must run on an Arch Linux host as root, because mkarchiso
+# CI diagnostics: workflow invokes this script with Bash tracing enabled.
 # needs loop mounts, a chroot and pacman. It is NOT run inside the ISO.
 #
 #   sudo ./os/scripts/build-iso.sh                  # normal build
