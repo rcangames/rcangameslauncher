@@ -10,6 +10,8 @@ QtObject {
     id: theme
 
     property real u: 1
+    // Motion reduction: when true, animations are disabled or shortened.
+    property bool reduceMotion: false
 
     function px(value) {
         return Math.round(value * u)

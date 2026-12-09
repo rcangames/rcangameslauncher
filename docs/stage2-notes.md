@@ -50,3 +50,12 @@ Unavailable sensors show "yok" / "sensör yok".
 Lightweight RCAN profile: display name, avatar, theme, controller config,
 UI prefs, performance prefs, recent games. Stored in user space. No root needed.
 Full backend pending.
+
+## Implemented in this session
+
+- Theme: anthracite/graphite base, layered greys, blue/purple accents, red brand.
+- Main: top bar with date+time, nav rail, 9 screens.
+- New screens: UnifiedLibraryScreen, XboxScreen, ProfileScreen.
+- PerformanceOverlay: P key toggle.
+- Card: gradient + spring focus.
+- reduceMotion property in Theme.
