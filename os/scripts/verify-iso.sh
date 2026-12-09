@@ -64,7 +64,7 @@ label="$(isoinfo -d -i "$ISO" 2>/dev/null | awk -F': ' '/Volume id/ {print $2}')
 mapfile -t contents < <(isoinfo -f -i "$ISO" 2>/dev/null)
 contains() {
     local needle="$1"
-    printf '%s\n' "${contents[@]}" | grep -qF -- "$needle"
+    printf '%s\n' "${contents[@]}" | grep -qiF -- "$needle"
 }
 
 contains "/rcan/boot/x86_64/vmlinuz-linux" \
