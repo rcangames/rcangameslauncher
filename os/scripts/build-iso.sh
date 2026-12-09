@@ -54,7 +54,7 @@ CLEAN_ONLY="${CLEAN_ONLY:-0}"
 if (( EUID != 0 )); then
     if command -v sudo >/dev/null 2>&1; then
         log "not root; re-running with sudo"
-        exec sudo "$0" "$@"
+        exec sudo bash "$0" "$@"
     fi
     die "mkarchiso requires root (loop mount + chroot) and sudo is not available"
 fi
