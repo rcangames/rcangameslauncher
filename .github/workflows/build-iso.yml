@@ -38,7 +38,10 @@ jobs:
           githubToken: ${{ github.token }}
           # Give the VM enough room and time for the multi-gigabyte build.
           vmMemory: 4G
+          vmDiskSize: 30G
           setup: |
+            pacman-key --init
+            pacman-key --populate archlinux
             pacman -Syu --noconfirm
             pacman -S --needed --noconfirm \
               archiso base-devel cmake ninja pkgconf \
