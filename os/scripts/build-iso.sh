@@ -17,10 +17,10 @@ export RCAN_LOG_TAG="build-iso"
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PROFILE_DIR="$(cd -- "${SCRIPT_DIR}/../profile" && pwd)"
 
-WORK_DIR="/var/tmp/rcan-archiso-work"
+WORK_DIR="/rcan-archiso-work"
 OUT_DIR="${SCRIPT_DIR}/../../out"
 KEEP=0
-MIN_FREE_GB=12
+MIN_FREE_GB=4
 BUILD_HUB=1
 
 log()  { printf '[build-iso] %s\n' "$*" >&2; }

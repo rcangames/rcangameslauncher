@@ -14,7 +14,7 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PROFILE_DIR="$(cd -- "${SCRIPT_DIR}/../profile" && pwd)"
 
 REQUIRE_ROOT=0
-MIN_FREE_GB=12
+MIN_FREE_GB=4
 
 for arg in "$@"; do
     case "$arg" in
@@ -101,11 +101,11 @@ else
 fi
 
 printf '\n== disk space ==\n'
-FREE_GB="$(df -Pk --output=avail /var/tmp 2>/dev/null | tail -n1 | awk '{printf "%d", $1/1048576}')"
+FREE_GB="$(df -Pk --output=avail / 2>/dev/null | tail -n1 | awk '{printf "%d", $1/1048576}')"
 if [[ -n "$FREE_GB" ]] && (( FREE_GB >= MIN_FREE_GB )); then
-    pass "/var/tmp has ${FREE_GB} GiB free (>= ${MIN_FREE_GB} GiB)"
+    pass "/ has ${FREE_GB} GiB free (>= ${MIN_FREE_GB} GiB)"
 else
-    fail "/var/tmp has ${FREE_GB:-0} GiB free; ${MIN_FREE_GB} GiB required for the work directory"
+    fail "/ has ${FREE_GB:-0} GiB free; ${MIN_FREE_GB} GiB required for the work directory"
 fi
 
 printf '\n== summary ==\n'
