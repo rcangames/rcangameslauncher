@@ -31,15 +31,11 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Build ISO in Arch VM
-        uses: uraimo/run-on-arch-action@v2
+        uses: vmactions/arch-vm@v1
         with:
-          arch: x86_64
-          distro: archlinux
-          githubToken: ${{ github.token }}
-          # Give the VM enough room and time for the multi-gigabyte build.
-          vmMemory: 4G
-          vmDiskSize: 30G
-          setup: |
+          usesh: true
+          mem: 4096
+          prepare: |
             pacman-key --init
             pacman-key --populate archlinux
             pacman -Syu --noconfirm
