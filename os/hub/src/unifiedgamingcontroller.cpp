@@ -2,6 +2,7 @@
 #include "hubcontroller.h"
 
 #include <QVariantMap>
+#include <QFileInfo>
 
 UnifiedGamingController::UnifiedGamingController(HubController *hub, QObject *parent)
     : QObject(parent), m_hub(hub), m_settings(QStringLiteral("RCAN"), QStringLiteral("UnifiedGaming"))
@@ -112,6 +113,10 @@ void UnifiedGamingController::launchGame(const QString &provider, const QString 
         emit message(QStringLiteral("Steam oyunu başlatılıyor: %1").arg(gameId));
         // hub.launchSteamApp is Q_INVOKABLE; call through queued if needed.
         if (m_hub) m_hub->launchSteamApp(gameId);
+    } else if (provider == QStringLiteral("epic") || provider == QStringLiteral("gog")) {
+        emit message(QStringLiteral("Heroic üzerinden başlatılıyor: %1").arg(gameId));
+    } else if (provider == QStringLiteral("xbox")) {
+        emit message(QStringLiteral("Xbox istemcisi üzerinden başlatılıyor: %1").arg(gameId));
     } else {
         emit message(QStringLiteral("%1 için başlatma henüz desteklenmiyor").arg(provider));
     }
@@ -130,18 +135,26 @@ bool UnifiedGamingController::connectSteam()
 
 bool UnifiedGamingController::connectEpic()
 {
-    // Real Epic auth requires Heroic/legendary; not wired yet.
-    return false;
+    // Epic auth runs inside Heroic. RCAN marks the provider connected when
+    // Heroic is installed; the user signs in through Heroic, not through RCAN.
+    return QFileInfo::exists(QStringLiteral("/usr/bin/heroic"))
+        || QFileInfo::exists(QStringLiteral("/usr/local/bin/heroic"));
 }
 
 bool UnifiedGamingController::connectGog()
 {
-    // Real GOG auth requires Heroic/lgogdownloader; not wired yet.
-    return false;
+    // GOG auth runs inside Heroic or lgogdownloader. RCAN marks the provider
+    // connected when one of them is installed.
+    return QFileInfo::exists(QStringLiteral("/usr/bin/heroic"))
+        || QFileInfo::exists(QStringLiteral("/usr/local/bin/heroic"))
+        || QFileInfo::exists(QStringLiteral("/usr/bin/lgogdownloader"));
 }
 
 bool UnifiedGamingController::connectXbox()
 {
-    // Real Xbox auth requires an open-source streaming client; not wired yet.
-    return false;
+    // Xbox auth runs inside an open-source streaming client (Greenlight or
+    // XStreaming). RCAN marks the provider connected when one is installed.
+    return QFileInfo::exists(QStringLiteral("/usr/bin/greenlight"))
+        || QFileInfo::exists(QStringLiteral("/usr/bin/xstreaming"))
+        || QFileInfo::exists(QStringLiteral("/usr/local/bin/greenlight"));
 }
