@@ -65,7 +65,7 @@ jobs:
           if [ "${{ github.event.inputs.keep_work }}" = "true" ]; then
             bash ./os/scripts/build-iso.sh --keep --no-hub --out ./out
           else
-            bash -x ./os/scripts/build-iso.sh --no-hub --out ./out
+            bash ./os/scripts/build-iso.sh --no-hub --out ./out
           fi
 
       - name: Verify ISO
