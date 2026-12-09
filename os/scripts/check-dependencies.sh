@@ -14,7 +14,7 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PROFILE_DIR="$(cd -- "${SCRIPT_DIR}/../profile" && pwd)"
 
 REQUIRE_ROOT=0
-MIN_FREE_GB=25
+MIN_FREE_GB=12
 
 for arg in "$@"; do
     case "$arg" in

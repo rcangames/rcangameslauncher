@@ -20,7 +20,7 @@ PROFILE_DIR="$(cd -- "${SCRIPT_DIR}/../profile" && pwd)"
 WORK_DIR="/var/tmp/rcan-archiso-work"
 OUT_DIR="${SCRIPT_DIR}/../../out"
 KEEP=0
-MIN_FREE_GB=25
+MIN_FREE_GB=12
 BUILD_HUB=1
 
 log()  { printf '[build-iso] %s\n' "$*" >&2; }
