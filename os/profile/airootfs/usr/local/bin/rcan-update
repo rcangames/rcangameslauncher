@@ -6,7 +6,7 @@
 # repositories configured in /etc/pacman.conf; Heroic comes from Flathub.
 #
 #   rcan-update status        versions, last result, pending reboot
-#   rcan-update check         count available updates (needs network)
+#   rcan-update check         count available updates with checkupdates (needs network)
 #   rcan-update apply         snapshot, then pacman -Syu
 #   rcan-update components    Flatpak update + Wine/Proton component check
 #   rcan-update verify        package database, keyring and file integrity
@@ -78,15 +78,25 @@ cmd_status() {
 cmd_check() {
     require_installed
     rcan_have pacman || rcan_die "pacman is missing"
-    rcan_log "refreshing the package databases"
-    if ! pacman -Sy --noconfirm >/dev/null 2>&1; then
-        record_result failed "database refresh failed"
-        rcan_die "cannot reach the package repositories; check the network"
+
+    # Never run `pacman -Sy` here: it refreshes the live package database, and a
+    # later `pacman -S <pkg>` from that half-upgraded database is a partial
+    # upgrade that can break packages. `checkupdates` reads the repositories into
+    # a private temporary database and leaves the system database alone.
+    local output count
+    if rcan_have checkupdates; then
+        rcan_log "checking the repositories with checkupdates (system database untouched)"
+        output="$(checkupdates 2>/dev/null || true)"
+    else
+        rcan_warn "checkupdates (pacman-contrib) is missing; the list uses the local database from the last update"
+        output="$(pacman -Qu 2>/dev/null || true)"
     fi
-    local count
-    count="$(pacman -Qu 2>/dev/null | wc -l)"
+
+    count="$(printf '%s' "$output" | grep -c . || true)"
     printf '%s update(s) available\n' "$count"
-    pacman -Qu 2>/dev/null | sed -n '1,40p'
+    if [[ -n "$output" ]]; then
+        printf '%s\n' "$output" | sed -n '1,40p'
+    fi
     printf 'flatpak: '
     if rcan_have flatpak; then
         flatpak remote-ls --updates --columns=application 2>/dev/null | wc -l

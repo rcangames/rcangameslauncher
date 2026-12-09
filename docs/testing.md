@@ -9,14 +9,15 @@ komutunu, beklenen sonucunu ve **bu depo ortamında çalıştırılıp
 
 | Kontrol | Komut | Sonuç |
 |---|---|---|
-| Profil doğrulama | `./os/scripts/validate-profile.sh` | **OK** — 221 pass, 3 warning, 0 fail |
+| Profil doğrulama | `./os/scripts/validate-profile.sh` | **OK** — 224 pass, 3 warning, 0 fail |
 | Shell sözdizimi | `bash -n` (tüm betikler) | **temiz** |
 | C++ derlemesi | `cmake --build` (Qt 6.4.2, SDL3 3.2.10) | **0 hata, 0 uyarı** (0.3.0: `compatcontroller` dahil) |
 | Hub'ı açma + ekran görüntüsü | offscreen + `grabWindow`, 1920×1080 | 6 ekran açıldı; carousel ve uyumluluk ekranı görüntülendi |
 | `rcan-compat` prefix akışı | taklit kök (`PATH` içinde sahte `wine`/`wineboot`) | oluştur, listele, args, yedekle, geri yükle, sil çalıştı; `../escape` adı reddedildi; `--yes` olmadan silme/geri yükleme reddedildi |
 | Proton-GE doğrulama kapısı | `rcan-compat proton-install 'bad tag'` | reddedildi (geçersiz etiket) |
 | Mağaza kurulum kapısı | `rcan-compat store-install steam` | reddedildi (Steam ISO'dan gelir) |
-| `rcan-install` koruma mantığı | kod okuması + doğrulayıcı | yazılı onay, canlı medya reddi, UUID'li girdiler statik olarak doğrulandı; **çalıştırılmadı** |
+| `rcan-install` koruma mantığı | kod okuması + doğrulayıcı | yazılı onay, canlı medya reddi, UUID'li girdiler, archiso mkinitcpio drop-in'inin silinmesi ve mkinitcpio hatasında durma statik olarak doğrulandı; **çalıştırılmadı** |
+| `rcan-update check` | taklit `pacman`/`checkupdates`/`flatpak` ile | `checkupdates` çağrıldı, `pacman` hiç çağrılmadı; "2 update(s) available" yazıldı; çıkış kodu 0 |
 
 > Not: `--online` paket kontrolü ve `shellcheck`/`qmllint` bu oturumda
 > çalıştırılmadı (ağ/tool yok). Önceki oturumdaki `--online` sonucu 82/82 idi;

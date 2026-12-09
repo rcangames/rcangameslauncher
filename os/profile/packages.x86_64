@@ -34,6 +34,7 @@ systemd-sysvcompat
 systemd-resolvconf
 filesystem
 pacman
+pacman-contrib
 pacman-mirrorlist
 archlinux-keyring
 dbus
@@ -158,3 +159,5 @@ curl
 squashfs-tools
 rsync
 zram-generator
+# `rcan-update check` uses checkupdates, which reads the repositories into a
+# private database and never runs `pacman -Sy` on the system database.

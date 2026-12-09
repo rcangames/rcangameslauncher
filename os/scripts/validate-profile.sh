@@ -684,6 +684,27 @@ else
     fail "update rollback/confirmation wiring is missing"
 fi
 
+if grep -q 'mkinitcpio.conf.d/archiso.conf' "${AIROOTFS}/usr/local/bin/rcan-install" \
+   && grep -q 'rm -f -- "$LIVE_MKINITCPIO_DROPIN"' "${AIROOTFS}/usr/local/bin/rcan-install"; then
+    pass "installer removes the live-only archiso mkinitcpio drop-in"
+else
+    fail "installer would keep the archiso initramfs configuration on the installed system"
+fi
+
+if grep -q 'mkinitcpio failed' "${AIROOTFS}/usr/local/bin/rcan-install" \
+   && ! grep -q 'boot will still use the ISO' "${AIROOTFS}/usr/local/bin/rcan-install"; then
+    pass "installer stops when mkinitcpio fails"
+else
+    fail "installer continues after a failed mkinitcpio run"
+fi
+
+if ! grep -vE '^[[:space:]]*#' "${AIROOTFS}/usr/local/bin/rcan-update" \
+     | grep -qE 'pacman -Syy?([^u]|$)'; then
+    pass "rcan-update never runs a database-only pacman refresh (-Sy)"
+else
+    fail "rcan-update still runs pacman -Sy"
+fi
+
 # ---------------------------------------------------------------------------
 section "hygiene"
 if grep -rIl --exclude-dir=.git -E 'TODO|FIXME|XXX|fill in|placeholder here' \

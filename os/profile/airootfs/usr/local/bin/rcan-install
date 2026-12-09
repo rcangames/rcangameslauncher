@@ -320,8 +320,33 @@ if [[ "$FILESYSTEM" == "btrfs" ]]; then
     KERNEL_ARGS="$KERNEL_ARGS rootflags=subvol=@"
 fi
 
-rcan_install_chroot "$ROOT_MOUNT" mkinitcpio -P >/dev/null 2>&1 \
-    || rcan_warn "mkinitcpio reported an error; boot will still use the ISO's initramfs"
+# The live image builds its initramfs for archiso: the drop-in adds the archiso
+# and memdisk hooks, which search for the ISO's squashfs image by UUID
+# (archisosearchuuid=...). That image does not exist on a disk install, so a
+# copied initramfs never finds the root filesystem and the system does not boot.
+# Remove the live-only drop-in and rebuild with the stock hooks.
+LIVE_MKINITCPIO_DROPIN="$ROOT_MOUNT/etc/mkinitcpio.conf.d/archiso.conf"
+if [[ -e "$LIVE_MKINITCPIO_DROPIN" ]]; then
+    rcan_log "removing the live-only mkinitcpio drop-in: /etc/mkinitcpio.conf.d/archiso.conf"
+    rm -f -- "$LIVE_MKINITCPIO_DROPIN"
+    rmdir --ignore-fail-on-non-empty "$ROOT_MOUNT/etc/mkinitcpio.conf.d" 2>/dev/null || true
+fi
+
+# A drop-in is gone, but the base file could carry the hooks itself. In that
+# case an automatic fix is not safe, so stop before the bootloader is written.
+if grep -qsE '^[[:space:]]*HOOKS=.*archiso' "$ROOT_MOUNT/etc/mkinitcpio.conf"; then
+    die "the image's /etc/mkinitcpio.conf still lists the archiso hooks; fix the profile and rebuild the ISO"
+fi
+
+install -d -m 0755 "$ROOT_MOUNT/var/log/rcan"
+if ! rcan_install_chroot "$ROOT_MOUNT" mkinitcpio -P 2>&1 \
+        | tee "$ROOT_MOUNT/var/log/rcan/install-initramfs.log"; then
+    die "mkinitcpio failed; the installed system has no valid initramfs. The log is at /var/log/rcan/install-initramfs.log. Do not reboot: run the installer again."
+fi
+
+if [[ ! -s "$ROOT_MOUNT/boot/initramfs-linux.img" ]]; then
+    die "no /boot/initramfs-linux.img after mkinitcpio; the installed system would not boot"
+fi
 
 # ---- bootloader ------------------------------------------------------------
 rcan_log "installing systemd-boot on $ESP_PART"

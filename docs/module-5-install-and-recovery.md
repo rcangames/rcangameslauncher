@@ -89,7 +89,10 @@ ext4 seçilirse tek kök bölümü kullanılır.
 5. GPT yazılır, bölümler oluşturulur, dosya sistemleri hazırlanır.
 6. `airootfs.sfs` geçici dizine açılır, rsync ile hedefe kopyalanır.
 7. `/etc/fstab` UUID'lerle yazılır; zram yapılandırması eklenir.
-8. `mkinitcpio -P` (chroot içinde).
+8. Canlıya özel `mkinitcpio.conf.d/archiso.conf` silinir (archiso hook'ları
+   kurulu diskte ISO'yu arar), sonra `mkinitcpio -P` chroot içinde çalışır.
+   `mkinitcpio` hata verirse veya `initramfs-linux.img` oluşmazsa kurulum
+   durur; kayıt `/var/log/rcan/install-initramfs.log` dosyasındadır.
 9. systemd-boot kurulur; üç girdi yazılır: normal, **Recovery console**,
    **Safe mode**. Developer console girdisi **yazılmaz**.
 10. Servisler etkinleştirilir; root parolası istenir (TTY varsa).
@@ -136,11 +139,15 @@ Kurtarma erişimi yalnız root iledir: recovery girdisi root parolası ister,
 | Komut | Görev |
 |---|---|
 | `status` | Sürüm, paket sayısı, keyring, son sonuç, snapshot sayısı |
-| `check` | Depoları yeniler, güncellenebilir paketleri listeler |
+| `check` | `checkupdates` ile güncellenebilir paketleri listeler (`pacman -Sy` **çalıştırmaz**) |
 | `apply` | Snapshot alır, `pacman -Syu --noconfirm` çalıştırır |
 | `components` | `flatpak update` + `rcan-compat check` |
 | `verify` | `pacman -Dk`, `SigLevel`, keyring, `pacman -Qkk` |
 
+- `check` sistem paket veritabanını yenilemez: `pacman -Sy` sonrası tek paket
+  kurmak kısmi yükseltme olur ve paketleri bozar. `checkupdates` (pacman-contrib)
+  depoyu ayrı geçici veritabanına okur; paket yoksa yerel veritabanı kullanılır
+  ve uyarı yazılır.
 - Paket imzaları `pacman.conf` içinde `SigLevel = Required` ile zorunludur.
 - btrfs kurulumda `apply` önce `/snapshots/pre-update-<zaman>` snapshot'ı alır.
 - Başarısız güncellemede paketler yerinde kalır, sonuç
