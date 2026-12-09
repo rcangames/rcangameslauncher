@@ -20,7 +20,7 @@ PROFILE_DIR="$(cd -- "${SCRIPT_DIR}/../profile" && pwd)"
 WORK_DIR="/var/tmp/rcan-archiso-work"
 OUT_DIR="${SCRIPT_DIR}/../../out"
 KEEP=0
-MIN_FREE_GB=25
+MIN_FREE_GB=12
 BUILD_HUB=1
 
 log()  { printf '[build-iso] %s\n' "$*" >&2; }
@@ -52,7 +52,11 @@ done
 CLEAN_ONLY="${CLEAN_ONLY:-0}"
 
 if (( EUID != 0 )); then
-    die "mkarchiso requires root (loop mount + chroot). Re-run with sudo."
+    if command -v sudo >/dev/null 2>&1; then
+        log "not root; re-running with sudo"
+        exec sudo "$0" "$@"
+    fi
+    die "mkarchiso requires root (loop mount + chroot) and sudo is not available"
 fi
 
 if (( CLEAN_ONLY )); then

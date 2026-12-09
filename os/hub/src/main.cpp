@@ -19,6 +19,7 @@
 #include "networkcontroller.h"
 #include "settingscontroller.h"
 #include "compatcontroller.h"
+#include "unifiedgamingcontroller.h"
 #include "systeminfo.h"
 #include "gamepadrouter.h"
 
@@ -73,6 +74,7 @@ int main(int argc, char *argv[])
     NetworkController network;
     SettingsController settings;
     CompatController compat;
+    UnifiedGamingController unified(&hub);
     SystemInfo system;
     GamepadRouter gamepad;
 
@@ -82,6 +84,7 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty(QStringLiteral("network"), &network);
     engine.rootContext()->setContextProperty(QStringLiteral("rcanSettings"), &settings);
     engine.rootContext()->setContextProperty(QStringLiteral("compat"), &compat);
+    engine.rootContext()->setContextProperty(QStringLiteral("unified"), &unified);
     engine.rootContext()->setContextProperty(QStringLiteral("sysinfo"), &system);
     engine.rootContext()->setContextProperty(QStringLiteral("gamepad"), &gamepad);
     engine.rootContext()->setContextProperty(QStringLiteral("appVersion"),

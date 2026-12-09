@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(rcan-hub VERSION 0.3.0 LANGUAGES CXX)
+project(rcan-hub VERSION 1.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -22,7 +22,7 @@ endif()
 # /usr/lib/pkgconfig/sdl3.pc; the CMake config package name has changed between
 # SDL3 releases, pkg-config has not.
 # ---------------------------------------------------------------------------
-find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Qml Quick DBus)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick DBus)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(SDL3 REQUIRED IMPORTED_TARGET sdl3)
 
@@ -40,6 +40,7 @@ add_executable(rcan-hub
     src/networkcontroller.cpp
     src/settingscontroller.cpp
     src/compatcontroller.cpp
+    src/unifiedgamingcontroller.cpp
     src/systeminfo.cpp
     src/gamepadrouter.cpp
 )

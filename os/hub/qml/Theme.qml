@@ -10,26 +10,38 @@ QtObject {
     id: theme
 
     property real u: 1
+    // Motion reduction: when true, animations are disabled or shortened.
+    property bool reduceMotion: false
 
     function px(value) {
         return Math.round(value * u)
     }
 
-    // Palette: near-black surfaces, one red accent, neutral greys.
-    readonly property color bg: "#070709"
-    readonly property color bgTop: "#0d0d12"
-    readonly property color surface: "#13131a"
-    readonly property color surfaceRaised: "#1b1b24"
-    readonly property color surfaceFocus: "#262631"
+    // Palette: anthracite/graphite base, layered greys, RCAN red brand,
+    // plus careful blue/purple/neutral accents. Red stays an identity mark,
+    // not a dominant wash.
+    readonly property color bg: "#0b0c10"
+    readonly property color bgTop: "#12141a"
+    readonly property color bgDeep: "#06070a"
+    readonly property color surface: "#15171e"
+    readonly property color surfaceRaised: "#1c1f28"
+    readonly property color surfaceFocus: "#252936"
+    readonly property color surfaceGlass: "#1a1d26"
     readonly property color accent: "#e31b23"
     readonly property color accentSoft: "#8e1116"
-    readonly property color text: "#f4f4f7"
-    readonly property color textDim: "#9c9caa"
-    readonly property color textFaint: "#63636f"
+    readonly property color accentGlow: "#40e31b23"
+    readonly property color blue: "#3b82f6"
+    readonly property color blueSoft: "#1e3a8a"
+    readonly property color purple: "#8b5cf6"
+    readonly property color purpleSoft: "#4c1d95"
+    readonly property color neutral: "#6b7280"
+    readonly property color text: "#f5f6f8"
+    readonly property color textDim: "#a0a4b0"
+    readonly property color textFaint: "#63677a"
     readonly property color ok: "#3ddc84"
     readonly property color warn: "#ffb020"
     readonly property color danger: "#ff4d4f"
-    readonly property color divider: "#2a2a35"
+    readonly property color divider: "#262a36"
 
     // Type scale (1080p values, multiplied by u).
     readonly property int displaySize: px(64)
