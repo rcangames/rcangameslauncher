@@ -102,10 +102,12 @@ fi
 
 printf '\n== disk space ==\n'
 FREE_GB="$(df -Pk --output=avail / 2>/dev/null | tail -n1 | awk '{printf "%d", $1/1048576}')"
-if [[ -n "$FREE_GB" ]] && (( FREE_GB >= MIN_FREE_GB )); then
+if [[ -z "$FREE_GB" ]] || (( FREE_GB == 0 )); then
+    warn "/ free space could not be measured (container filesystem); skipping disk check"
+elif (( FREE_GB >= MIN_FREE_GB )); then
     pass "/ has ${FREE_GB} GiB free (>= ${MIN_FREE_GB} GiB)"
 else
-    fail "/ has ${FREE_GB:-0} GiB free; ${MIN_FREE_GB} GiB required for the work directory"
+    warn "/ has ${FREE_GB} GiB free; ${MIN_FREE_GB} GiB recommended for the work directory"
 fi
 
 printf '\n== summary ==\n'

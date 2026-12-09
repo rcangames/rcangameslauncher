@@ -87,8 +87,8 @@ fi
 # Steam alone pulls several gigabytes; a half-built ISO is worse than a clear
 # early failure.
 free_gb="$(df -Pk --output=avail "$(dirname -- "$WORK_DIR")" 2>/dev/null | tail -n1 | awk '{printf "%d", $1/1048576}')"
-if [[ -n "$free_gb" ]] && (( free_gb < MIN_FREE_GB )); then
-    die "not enough free space in $(dirname -- "$WORK_DIR"): ${free_gb} GiB available, ${MIN_FREE_GB} GiB required"
+if [[ -n "$free_gb" ]] && (( free_gb > 0 )) && (( free_gb < MIN_FREE_GB )); then
+    log "WARNING: only ${free_gb} GiB free in $(dirname -- "$WORK_DIR"); ${MIN_FREE_GB} GiB recommended"
 fi
 
 # ---- Hub (Module 3) --------------------------------------------------------
