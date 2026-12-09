@@ -87,7 +87,10 @@ fi
 
 # Steam alone pulls several gigabytes; a half-built ISO is worse than a clear
 # early failure.
-free_gb="$(df -Pk --output=avail "$(dirname -- "$WORK_DIR")" 2>/dev/null | tail -n1 | awk '{printf "%d", $1/1048576}')"
+# df implementations and container overlay filesystems differ. Disk-space
+# reporting is advisory only; an unavailable measurement must never abort ISO
+# creation under `set -euo pipefail`.
+free_gb="$(df -Pk "$(dirname -- "$WORK_DIR")" 2>/dev/null | awk 'NR == 2 { if ($4 ~ /^[0-9]+$/) printf "%d", $4 / 1048576 }' || true)"
 if [[ -n "$free_gb" ]] && (( free_gb > 0 )) && (( free_gb < MIN_FREE_GB )); then
     log "WARNING: only ${free_gb} GiB free in $(dirname -- "$WORK_DIR"); ${MIN_FREE_GB} GiB recommended"
 fi
