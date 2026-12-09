@@ -1,0 +1,135 @@
+#!/usr/bin/env bash
+# RCAN Games OS - sandboxed process wrapper (Module 4)
+#
+# bubblewrap starts one program in a mount and PID namespace with the smallest
+# view of the system that the program needs. The sandbox is deliberately not a
+# whitelist of game files: a store must be able to download, patch and start
+# its own games, so its data directories stay writable.
+#
+#   rcan-sandbox --profile xcloud   chromium ...     (web content)
+#   rcan-sandbox --profile store    heroic ...       (store client)
+#   rcan-sandbox --profile game     /path/to/exe     (Wine game)
+#
+# What the sandbox does:
+#   * the system is read-only (/usr, /etc, /opt)
+#   * /home is NOT visible as a whole; only the player's own directories
+#   * a private /tmp, private /dev and private PID namespace
+#   * no new privileges inside, the process dies with the wrapper
+#
+# What the sandbox does not do: hide the player's own files from a game that
+# the player started. That would break save games and store downloads.
+
+set -euo pipefail
+
+export RCAN_LOG_TAG="rcan-sandbox"
+
+# shellcheck source=/usr/local/lib/rcan/common.sh
+. /usr/local/lib/rcan/common.sh
+
+PROFILE="store"
+
+usage() {
+    cat <<'EOF'
+Usage: rcan-sandbox --profile <store|game|xcloud> -- COMMAND [ARG...]
+
+  store    store client: data directories writable, network allowed
+  game     Wine/Proton game: same view, GPU device nodes exposed
+  xcloud   browser: no access to the home directory except its own profile
+EOF
+}
+
+while (( $# )); do
+    case "$1" in
+        --profile) PROFILE="${2:?--profile needs a value}"; shift 2 ;;
+        --) shift; break ;;
+        -h|--help) usage; exit 0 ;;
+        *) break ;;
+    esac
+done
+
+(( $# > 0 )) || { usage >&2; exit 2; }
+rcan_have bwrap || rcan_die "bubblewrap is not installed"
+
+HOME_DIR="${HOME:?HOME is not set}"
+XDG_RUNTIME="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+DATA_DIR="${XDG_DATA_HOME:-$HOME_DIR/.local/share}"
+CONF_DIR="${XDG_CONFIG_HOME:-$HOME_DIR/.config}"
+CACHE_DIR="${XDG_CACHE_HOME:-$HOME_DIR/.cache}"
+STATE_DIR="${XDG_STATE_HOME:-$HOME_DIR/.local/state}"
+
+args=(
+    --die-with-parent
+    --new-session
+    --unshare-pid
+    --unshare-ipc
+    --unshare-uts
+    --proc /proc
+    --dev /dev
+    --tmpfs /tmp
+    --ro-bind /usr /usr
+    --ro-bind /etc /etc
+    --symlink usr/lib /lib
+    --symlink usr/lib64 /lib64
+    --symlink usr/bin /bin
+    --symlink usr/sbin /sbin
+)
+
+# /opt holds root-owned store payloads (for example a verified AppImage).
+[[ -d /opt ]] && args+=(--ro-bind /opt /opt)
+
+# The runtime directory carries the Wayland socket, the PipeWire socket and
+# the D-Bus session bus address. It must stay writable: clients create sockets.
+if [[ -d "$XDG_RUNTIME" ]]; then
+    args+=(--bind "$XDG_RUNTIME" "$XDG_RUNTIME")
+    args+=(--setenv XDG_RUNTIME_DIR "$XDG_RUNTIME")
+fi
+
+args+=(--setenv HOME "$HOME_DIR")
+
+case "$PROFILE" in
+    xcloud)
+        # The browser gets one directory of its own and nothing else from the
+        # home tree. Cookies and the login session stay inside it.
+        PROFILE_DIR="$DATA_DIR/rcan/xcloud-profile"
+        mkdir -p "$PROFILE_DIR"
+        args+=(--bind "$PROFILE_DIR" "$PROFILE_DIR")
+        args+=(--dir "$HOME_DIR")
+        args+=(--setenv RCAN_XCLOUD_PROFILE "$PROFILE_DIR")
+        ;;
+    store|game)
+        # Standard XDG locations, one bind each: the rest of $HOME stays hidden.
+        for dir in "$DATA_DIR" "$CONF_DIR" "$CACHE_DIR" "$STATE_DIR"; do
+            [[ -d "$dir" ]] || mkdir -p "$dir"
+            args+=(--bind "$dir" "$dir")
+        done
+        args+=(--dir "$HOME_DIR")
+        # Steam and Heroic keep their libraries outside XDG on first install.
+        for dir in "$HOME_DIR/.steam" "$HOME_DIR/.local/share/Steam" "$HOME_DIR/Games"; do
+            [[ -d "$dir" ]] && args+=(--bind "$dir" "$dir")
+        done
+        args+=(--ro-bind /run/udev /run/udev)
+        ;;
+    *)
+        rcan_die "unknown profile '$PROFILE'"
+        ;;
+esac
+
+# GPU rendering needs the DRM nodes and the driver's device files.
+for node in /dev/dri /dev/input /dev/snd /dev/uinput; do
+    [[ -e "$node" ]] && args+=(--dev-bind "$node" "$node")
+done
+[[ -d /sys/dev/char ]] && args+=(--ro-bind /sys/dev/char /sys/dev/char)
+[[ -d /sys/devices ]] && args+=(--ro-bind /sys/devices /sys/devices)
+[[ -d /sys/class ]] && args+=(--ro-bind /sys/class /sys/class)
+
+# Nvidia needs its driver files and the kernel interface exposed explicitly.
+for path in /dev/nvidiactl /dev/nvidia0 /dev/nvidia-modeset /dev/nvidia-uvm; do
+    [[ -e "$path" ]] && args+=(--dev-bind "$path" "$path")
+done
+[[ -d /proc/driver/nvidia ]] && args+=(--ro-bind /proc/driver/nvidia /proc/driver/nvidia)
+
+# Vulkan ICD files and the Mesa cache location.
+[[ -d /usr/share/vulkan ]] && args+=(--ro-bind /usr/share/vulkan /usr/share/vulkan)
+
+rcan_log "sandbox profile=$PROFILE command=$1"
+exec bwrap "${args[@]}" -- "$@"

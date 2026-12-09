@@ -1,0 +1,210 @@
+#!/usr/bin/env bash
+# RCAN Games OS - recovery tool (Module 5)
+#
+# Root only. Reachable from the "Recovery console" boot entry after an
+# installation; the player account cannot run it.
+#
+#   rcan-recovery status          session, boot and update state
+#   rcan-recovery logs [N]        journal of this boot (default 100 lines)
+#   rcan-recovery hub-logs        journal of rcan-hub / rcan-session only
+#   rcan-recovery retry-session   restart greetd and therefore the Hub
+#   rcan-recovery safe-mode       stop the graphical session, keep this console
+#   rcan-recovery snapshots       list btrfs snapshots
+#   rcan-recovery snapshot NAME   create a snapshot now
+#   rcan-recovery rollback        restore the newest snapshot as /
+#
+# Rollback needs a btrfs root. It runs in the recovery console, where no game
+# session holds the files: the current @ subvolume is renamed, and the snapshot
+# is copied back to @. The renamed copy stays as @broken-<timestamp>.
+
+set -uo pipefail
+
+export RCAN_LOG_TAG="rcan-recovery"
+
+if [[ ! -r /usr/local/lib/rcan/common.sh ]]; then
+    printf 'rcan-recovery: /usr/local/lib/rcan/common.sh is missing; the image is incomplete\n' >&2
+    exit 1
+fi
+# shellcheck source=/usr/local/lib/rcan/common.sh
+. /usr/local/lib/rcan/common.sh
+
+rcan_require_root
+
+TOP_MOUNT="/mnt/rcan-btrfs"
+UPDATE_DIR="/var/lib/rcan/updates"
+
+usage() {
+    sed -n '3,20p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+require_btrfs() {
+    local fstype
+    fstype="$(findmnt -no FSTYPE / 2>/dev/null || true)"
+    [[ "$fstype" == "btrfs" ]] \
+        || rcan_die "this command needs a btrfs root (current root is '${fstype:-unknown}')"
+    rcan_have btrfs || rcan_die "btrfs-progs is not installed"
+}
+
+mount_top() {
+    local device
+    device="$(findmnt -no SOURCE /)" || rcan_die "cannot read the root device"
+    mkdir -p "$TOP_MOUNT"
+    if findmnt -M "$TOP_MOUNT" >/dev/null 2>&1; then
+        return 0
+    fi
+    mount -o subvolid=5 "$device" "$TOP_MOUNT" || rcan_die "cannot mount the btrfs top level of $device"
+}
+
+unmount_top() {
+    if findmnt -M "$TOP_MOUNT" >/dev/null 2>&1; then
+        umount "$TOP_MOUNT" || rcan_warn "could not unmount $TOP_MOUNT"
+    fi
+}
+
+newest_snapshot() {
+    mount_top
+    [[ -d "$TOP_MOUNT/@snapshots" ]] || return 1
+    find "$TOP_MOUNT/@snapshots" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %f\n' 2>/dev/null \
+        | sort -n | tail -n1 | cut -d' ' -f2-
+}
+
+cmd_status() {
+    printf 'platform:        %s\n' "$(rcan_is_live && echo 'live media' || echo 'installed system')"
+    printf 'version:         %s\n' "$(rcan_version_string)"
+    printf 'kernel:          %s\n' "$(uname -r)"
+    printf 'root filesystem: %s\n' "$(rcan_root_state)"
+    printf 'session unit:    %s\n' "$(systemctl is-active greetd.service 2>/dev/null || echo unknown)"
+    printf 'hub:             %s\n' "$([[ -x /usr/local/bin/rcan-hub ]] && echo installed || echo missing)"
+    printf 'gamescope:       %s\n' "$(rcan_gs_version 2>/dev/null || echo unknown)"
+    printf 'security:        %s\n' "$(rcan_security_state_line)"
+    if [[ -r "$UPDATE_DIR/last-result" ]]; then
+        printf 'last update:     %s\n' "$(tr '\n' ' ' < "$UPDATE_DIR/last-result")"
+    else
+        printf 'last update:     none recorded\n'
+    fi
+    if [[ -r /run/rcan/session/last-exit ]]; then
+        printf 'last session:    %s\n' "$(cat /run/rcan/session/last-exit)"
+    fi
+    if findmnt -no TARGET /home/gamer >/dev/null 2>&1; then
+        printf 'player home:     persistent (%s)\n' "$(findmnt -no SOURCE /home/gamer)"
+    else
+        printf 'player home:     not persistent (live media)\n'
+    fi
+}
+
+cmd_logs() {
+    local lines="${1:-100}"
+    [[ "$lines" =~ ^[0-9]+$ ]] || rcan_die "logs: N must be a number"
+    journalctl -b --no-pager -n "$lines"
+}
+
+cmd_hub_logs() {
+    journalctl -b --no-pager -u greetd.service -u rcan-helper.service \
+        -t rcan-session -t rcan-hub -n 200
+}
+
+cmd_retry_session() {
+    rcan_log "restarting greetd"
+    systemctl restart greetd.service
+    sleep 2
+    systemctl --no-pager --lines=15 status greetd.service || true
+}
+
+cmd_safe_mode() {
+    rcan_log "stopping the graphical session; this console stays"
+    systemctl stop greetd.service 2>/dev/null || true
+    systemctl stop rcan-helper.service 2>/dev/null || true
+    printf 'Graphical session stopped. Run "rcan-recovery retry-session" to start it again.\n'
+}
+
+cmd_snapshots() {
+    require_btrfs
+    mount_top
+    if [[ ! -d "$TOP_MOUNT/@snapshots" ]]; then
+        unmount_top
+        printf 'No snapshots subvolume. The btrfs install layout creates it.\n'
+        return 0
+    fi
+    find "$TOP_MOUNT/@snapshots" -mindepth 1 -maxdepth 1 -type d \
+        -printf '%TY-%Tm-%Td %TH:%TM  %f\n' 2>/dev/null | sort || true
+    unmount_top
+}
+
+cmd_snapshot() {
+    local name="${1:-}"
+    require_btrfs
+    mount_top
+    [[ -d "$TOP_MOUNT/@snapshots" ]] || { unmount_top; rcan_die "no @snapshots subvolume"; }
+    [[ -n "$name" ]] || name="manual-$(date -u +%Y%m%dT%H%M%SZ)"
+    [[ "$name" =~ ^[A-Za-z0-9._-]+$ ]] || { unmount_top; rcan_die "invalid snapshot name"; }
+    if btrfs subvolume snapshot -r "$TOP_MOUNT/@" "$TOP_MOUNT/@snapshots/$name"; then
+        rcan_log "snapshot created: @snapshots/$name"
+    else
+        unmount_top
+        rcan_die "snapshot failed"
+    fi
+    unmount_top
+}
+
+cmd_rollback() {
+    local snapshot answer device backup
+    require_btrfs
+    snapshot="$(newest_snapshot)" || { unmount_top; rcan_die "no snapshot in @snapshots"; }
+
+    device="$(findmnt -no SOURCE /)"
+    printf 'Root device : %s\n' "$device"
+    printf 'Snapshot    : %s\n' "$snapshot"
+    printf 'The current root is kept as @broken-<timestamp>.\n'
+    printf 'Type ROLLBACK to continue: '
+    read -r answer
+    [[ "$answer" == "ROLLBACK" ]] || { unmount_top; rcan_die "cancelled"; }
+
+    [[ -d "$TOP_MOUNT/@snapshots/$snapshot" ]] || { unmount_top; rcan_die "snapshot vanished"; }
+    backup="@broken-$(date -u +%Y%m%dT%H%M%SZ)"
+
+    rcan_log "renaming @ to $backup"
+    mv "$TOP_MOUNT/@" "$TOP_MOUNT/$backup" || { unmount_top; rcan_die "cannot rename the current root"; }
+
+    rcan_log "copying the snapshot back to @"
+    if ! btrfs subvolume snapshot "$TOP_MOUNT/@snapshots/$snapshot" "$TOP_MOUNT/@"; then
+        rcan_warn "restore failed; putting the previous root back"
+        mv "$TOP_MOUNT/$backup" "$TOP_MOUNT/@"
+        unmount_top
+        rcan_die "rollback failed; nothing was changed"
+    fi
+
+    sync
+    unmount_top
+    rcan_log "rollback complete: root is now snapshot $snapshot (previous root kept as $backup)"
+    printf 'Reboot now. To keep the old root, remove it later with: btrfs subvolume delete\n'
+}
+
+cmd_check() {
+    local status=0
+    /usr/local/lib/rcan/security-check.sh || status=1
+    if [[ -x /usr/local/bin/rcan-update ]]; then
+        /usr/local/bin/rcan-update status || status=1
+    fi
+    return "$status"
+}
+
+main() {
+    local command="${1:-}"
+    (( $# > 0 )) && shift || true
+
+    case "$command" in
+        status)        cmd_status ;;
+        logs)          cmd_logs "$@" ;;
+        hub-logs)      cmd_hub_logs ;;
+        retry-session) cmd_retry_session ;;
+        safe-mode)     cmd_safe_mode ;;
+        snapshots)     cmd_snapshots ;;
+        snapshot)      cmd_snapshot "$@" ;;
+        rollback)      cmd_rollback ;;
+        check)         cmd_check ;;
+        ""|-h|--help)  usage ;;
+        *)             rcan_err "unknown command: $command"; usage; exit 2 ;;
+    esac
+}
+
+main "$@"

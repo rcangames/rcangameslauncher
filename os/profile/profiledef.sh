@@ -99,5 +99,20 @@ file_permissions=(
   ["/usr/local/lib/rcan/security-check.sh"]="0:0:755"
   ["/usr/local/share/rcan"]="0:0:755"
   ["/usr/local/share/rcan/allowed-programs.conf"]="0:0:644"
+  ["/usr/local/share/rcan/compat-components.conf"]="0:0:644"
   ["/usr/local/share/rcan/version"]="0:0:644"
+  # Module 4: stores, compatibility layer, sandbox
+  ["/usr/local/bin/rcan-compat"]="0:0:755"
+  ["/usr/local/bin/rcan-sandbox"]="0:0:755"
+  ["/usr/local/bin/rcan-xcloud"]="0:0:755"
+  ["/usr/local/bin/heroic"]="0:0:755"
+  ["/usr/local/lib/rcan/compat.sh"]="0:0:644"
+  # Module 5: installer, recovery, updates
+  ["/usr/local/bin/rcan-install"]="0:0:755"
+  ["/usr/local/bin/rcan-recovery"]="0:0:755"
+  ["/usr/local/bin/rcan-update"]="0:0:755"
+  ["/usr/local/lib/rcan/install-lib.sh"]="0:0:644"
+  ["/etc/systemd/system/rcan-update-boot-ok.service"]="0:0:644"
+  ["/etc/systemd/system/rcan-install-console.service"]="0:0:644"
+  ["/etc/systemd/system/rcan-safe-getty.service"]="0:0:644"
 )

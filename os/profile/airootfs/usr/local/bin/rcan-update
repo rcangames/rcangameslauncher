@@ -1,0 +1,207 @@
+#!/usr/bin/env bash
+# RCAN Games OS - update tool (Module 5)
+#
+# Root only. Updates the system, the Hub, the store clients and the
+# compatibility components. Every package comes from the signed Arch
+# repositories configured in /etc/pacman.conf; Heroic comes from Flathub.
+#
+#   rcan-update status        versions, last result, pending reboot
+#   rcan-update check         count available updates (needs network)
+#   rcan-update apply         snapshot, then pacman -Syu
+#   rcan-update components    Flatpak update + Wine/Proton component check
+#   rcan-update verify        package database, keyring and file integrity
+#
+# Failure handling: a failed run leaves the previous system in place and
+# records the error in /var/lib/rcan/updates/last-result. Roll back from the
+# recovery console with `rcan-recovery rollback` (btrfs installs only).
+
+set -uo pipefail
+
+export RCAN_LOG_TAG="rcan-update"
+
+if [[ ! -r /usr/local/lib/rcan/common.sh ]]; then
+    printf 'rcan-update: /usr/local/lib/rcan/common.sh is missing; the image is incomplete\n' >&2
+    exit 1
+fi
+# shellcheck source=/usr/local/lib/rcan/common.sh
+. /usr/local/lib/rcan/common.sh
+
+rcan_require_root
+
+UPDATE_DIR="/var/lib/rcan/updates"
+SNAP_DIR="/snapshots"
+LOG_FILE="/var/log/rcan/update.log"
+
+mkdir -p "$UPDATE_DIR" "$(dirname "$LOG_FILE")" 2>/dev/null || true
+
+usage() {
+    sed -n '3,17p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+record_result() {
+    local status="$1" detail="$2"
+    {
+        printf 'timestamp=%s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+        printf 'status=%s\n' "$status"
+        printf 'detail=%s\n' "$detail"
+    } > "$UPDATE_DIR/last-result"
+}
+
+require_installed() {
+    rcan_is_installed || rcan_die "updates only run on an installed system (live media is read-only)"
+}
+
+root_is_btrfs() {
+    [[ "$(findmnt -no FSTYPE / 2>/dev/null || true)" == "btrfs" ]]
+}
+
+cmd_status() {
+    require_installed
+    printf 'version:        %s\n' "$(rcan_version_string)"
+    printf 'kernel:         %s\n' "$(uname -r)"
+    printf 'root:           %s\n' "$(rcan_root_state)"
+    printf 'packages:       %s installed\n' "$(pacman -Q 2>/dev/null | wc -l)"
+    printf 'keyring:        %s\n' "$(pacman-key --list-keys 2>/dev/null | grep -c '^pub' || echo 0) public key(s)"
+    if [[ -r "$UPDATE_DIR/last-result" ]]; then
+        printf 'last result:    %s\n' "$(tr '\n' ' ' < "$UPDATE_DIR/last-result")"
+    fi
+    if [[ -f "$UPDATE_DIR/pending" ]]; then
+        printf 'pending:        update not confirmed by a successful boot yet\n'
+    fi
+    if root_is_btrfs && [[ -d "$SNAP_DIR" ]]; then
+        printf 'snapshots:      %s\n' "$(find "$SNAP_DIR" -mindepth 1 -maxdepth 1 -type d | wc -l)"
+    else
+        printf 'snapshots:      unavailable (root is not btrfs)\n'
+    fi
+}
+
+cmd_check() {
+    require_installed
+    rcan_have pacman || rcan_die "pacman is missing"
+    rcan_log "refreshing the package databases"
+    if ! pacman -Sy --noconfirm >/dev/null 2>&1; then
+        record_result failed "database refresh failed"
+        rcan_die "cannot reach the package repositories; check the network"
+    fi
+    local count
+    count="$(pacman -Qu 2>/dev/null | wc -l)"
+    printf '%s update(s) available\n' "$count"
+    pacman -Qu 2>/dev/null | sed -n '1,40p'
+    printf 'flatpak: '
+    if rcan_have flatpak; then
+        flatpak remote-ls --updates --columns=application 2>/dev/null | wc -l
+    else
+        printf 'not installed\n'
+    fi
+}
+
+cmd_apply() {
+    require_installed
+    rcan_have pacman || rcan_die "pacman is missing"
+    (( EUID == 0 )) || rcan_die "apply needs root"
+
+    local snapshot=""
+    if root_is_btrfs && [[ -d "$SNAP_DIR" ]]; then
+        snapshot="pre-update-$(date -u +%Y%m%dT%H%M%SZ)"
+        rcan_log "creating snapshot $SNAP_DIR/$snapshot"
+        if btrfs subvolume snapshot -r / "$SNAP_DIR/$snapshot"; then
+            rcan_log "snapshot ready; rollback target recorded"
+        else
+            rcan_warn "snapshot failed; updates continue without a rollback target"
+            snapshot=""
+        fi
+    else
+        rcan_warn "no btrfs snapshot: a failed update cannot be rolled back automatically"
+    fi
+
+    : > "$UPDATE_DIR/pending"
+    printf 'snapshot=%s\n' "${snapshot:-none}" >> "$UPDATE_DIR/pending"
+
+    rcan_log "starting pacman -Syu (log: $LOG_FILE)"
+    if pacman -Syu --noconfirm 2>&1 | tee -a "$LOG_FILE"; then
+        record_result success "pacman -Syu completed${snapshot:+, snapshot $snapshot}"
+        rcan_log "system update finished; reboot to load the new kernel and services"
+        return 0
+    fi
+
+    record_result failed "pacman -Syu failed; see $LOG_FILE"
+    rcan_err "update failed. The previous packages are still in place."
+    if [[ -n "$snapshot" ]]; then
+        rcan_err "If the system does not boot, use the recovery console: rcan-recovery rollback"
+    fi
+    return 1
+}
+
+cmd_components() {
+    require_installed
+    local status=0
+
+    if rcan_have flatpak; then
+        rcan_log "updating Flatpak applications"
+        flatpak update -y --user 2>&1 | tee -a "$LOG_FILE" || status=1
+    else
+        rcan_warn "flatpak is not installed; Heroic cannot be updated"
+    fi
+
+    if [[ -x /usr/local/bin/rcan-compat ]]; then
+        rcan_log "checking the Wine/Proton components"
+        /usr/local/bin/rcan-compat check || status=1
+    fi
+
+    if (( status == 0 )); then
+        record_result success "component update completed"
+    else
+        record_result failed "component update reported errors"
+    fi
+    return "$status"
+}
+
+cmd_verify() {
+    require_installed
+    local status=0
+
+    rcan_log "checking the local package database"
+    pacman -Dk >/dev/null 2>&1 || { rcan_err "pacman database check failed"; status=1; }
+
+    if [[ "$(grep -cE '^SigLevel[[:space:]]*=[[:space:]]*Required' /etc/pacman.conf 2>/dev/null || true)" -gt 0 ]]; then
+        rcan_log "pacman requires signed packages"
+    else
+        rcan_err "/etc/pacman.conf does not require package signatures"
+        status=1
+    fi
+
+    rcan_log "verifying the keyring files"
+    if ! pacman-key --list-keys >/dev/null 2>&1; then
+        rcan_err "the pacman keyring is not readable"
+        status=1
+    fi
+
+    rcan_log "checking file integrity of installed packages (this takes a while)"
+    if ! pacman -Qkk >/dev/null 2>&1; then
+        rcan_warn "pacman -Qkk reported modified files; see 'pacman -Qkk' output"
+    fi
+
+    if (( status == 0 )); then
+        record_result success "verification passed"
+    else
+        record_result failed "verification found problems"
+    fi
+    return "$status"
+}
+
+main() {
+    local command="${1:-}"
+    (( $# > 0 )) && shift || true
+
+    case "$command" in
+        status)     cmd_status ;;
+        check)      cmd_check ;;
+        apply)      cmd_apply ;;
+        components) cmd_components ;;
+        verify)     cmd_verify ;;
+        ""|-h|--help) usage ;;
+        *)          rcan_err "unknown command: $command"; usage; exit 2 ;;
+    esac
+}
+
+main "$@"

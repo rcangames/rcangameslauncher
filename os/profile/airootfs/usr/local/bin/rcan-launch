@@ -35,6 +35,10 @@ Usage:
   rcan-launch --list                 show the allow-list
   rcan-launch --check <id>           validate an entry (exit 0 = launchable)
   rcan-launch <id> [args...]         start an allow-listed program
+
+The launch runs inside the gamescope session that rcan-session started, so a
+store window appears on the same compositor as the Hub. Per-store defaults:
+  steam-bigpicture -> steam -bigpicture
 EOF
 }
 
@@ -146,8 +150,16 @@ main() {
     local resolved
     resolved="$(validate_target "$id")" || exit 1
 
-    rcan_log "launching '$id' -> $resolved $*"
-    exec "$resolved" "$@"
+    # Store defaults live here, next to the policy, so the Hub stays a caller.
+    local -a extra=()
+    case "$id" in
+        steam-bigpicture)
+            extra+=("-bigpicture")
+            ;;
+    esac
+
+    rcan_log "launching '$id' -> $resolved ${extra[*]:-} $*"
+    exec "$resolved" "${extra[@]}" "$@"
 }
 
 main "$@"

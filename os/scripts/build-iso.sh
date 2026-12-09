@@ -66,6 +66,12 @@ fi
 command -v mkarchiso >/dev/null 2>&1 || die "mkarchiso not found: pacman -S archiso"
 command -v pacman   >/dev/null 2>&1 || die "pacman not found"
 
+# One dependency report, shared with the developer workflow (make check).
+log "checking build host dependencies"
+if ! "${SCRIPT_DIR}/check-dependencies.sh" --require-root; then
+    die "build host is not ready; fix the FAIL lines above"
+fi
+
 for required in profiledef.sh packages.x86_64 pacman.conf airootfs efiboot syslinux; do
     [[ -e "${PROFILE_DIR}/${required}" ]] || die "profile is incomplete: missing ${required}"
 done
@@ -139,6 +145,11 @@ fi
 
 ( cd "$OUT_DIR" && sha256sum -- "$(basename -- "$iso")" > "$(basename -- "$iso").sha256" )
 log "checksum:   ${iso}.sha256"
+
+log "verifying the image"
+if ! "${SCRIPT_DIR}/verify-iso.sh" "$iso"; then
+    die "ISO verification failed; the image is not finished"
+fi
 
 if (( KEEP == 0 )); then
     log "removing work directory ${WORK_DIR} (use --keep to keep it)"

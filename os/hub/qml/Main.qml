@@ -33,7 +33,8 @@ Window {
     property bool powerOpen: false
     property string toastText: ""
     property bool toastError: false
-    readonly property var screenNames: ["Ana Ekran", "Oyunlarım", "Ayarlar", "Performans", "Ağ"]
+    readonly property var screenNames: ["Platformlar", "Oyunlarım", "Ayarlar", "Performans", "Ağ",
+                                      "Uyumluluk"]
 
     function showToast(text, isError) {
         if (!text || text.length === 0)
@@ -97,6 +98,18 @@ Window {
         function onLastErrorChanged() {
             if (rcanSettings.lastError.length > 0)
                 window.showToast(rcanSettings.lastError, true)
+        }
+    }
+
+    Connections {
+        target: compat
+        function onLastMessageChanged() {
+            if (compat.lastMessage.length > 0)
+                window.showToast(compat.lastMessage, false)
+        }
+        function onLastErrorChanged() {
+            if (compat.lastError.length > 0)
+                window.showToast(compat.lastError, true)
         }
     }
 
@@ -376,6 +389,13 @@ Window {
                 theme: theme
                 window: window
                 visible: window.screenIndex === 4
+            }
+
+            CompatibilityScreen {
+                anchors.fill: parent
+                theme: theme
+                window: window
+                visible: window.screenIndex === 5
             }
 
             // Busy indicator while rcan-launch prepares a store.

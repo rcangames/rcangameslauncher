@@ -1,0 +1,387 @@
+#!/usr/bin/env bash
+# RCAN Games OS - disk installer (Module 5)
+#
+# Runs from the live ISO as root. It copies the running squashfs image to a
+# real disk, so the installed system is exactly the tested image: same kernel,
+# same packages, same session. No network is needed.
+#
+#   rcan-install list                       show candidate disks
+#   rcan-install --disk /dev/nvme0n1        guided install (asks for confirmation)
+#   sudo rcan-install --disk /dev/sda --filesystem btrfs --games --yes
+#
+# Options:
+#   --disk DEV          target disk (whole disk; every partition is destroyed)
+#   --filesystem FS     btrfs (default) or ext4
+#   --games             use a separate partition for game data
+#   --swap MODE         zram (default), partition or none
+#   --hostname NAME     host name (default rcan-games)
+#   --yes               skip the typed device confirmation (for automation)
+#
+# Only UEFI is supported for installation: the image boots on UEFI and on BIOS,
+# but the installer writes a UEFI systemd-boot setup. A BIOS install would need
+# a BIOS boot partition and a tested syslinux MBR path, and neither exists yet.
+#
+# Safety:
+#   * the device that carries the live medium is refused
+#   * a mounted partition on the target is refused
+#   * the operator must type the device path unless --yes is given
+#   * nothing is written before that confirmation
+
+set -euo pipefail
+
+export RCAN_LOG_TAG="rcan-install"
+
+# shellcheck source=/usr/local/lib/rcan/common.sh
+. /usr/local/lib/rcan/common.sh
+# shellcheck source=/usr/local/lib/rcan/install-lib.sh
+. /usr/local/lib/rcan/install-lib.sh
+
+DISK=""
+FILESYSTEM="btrfs"
+USE_GAMES=0
+SWAP_MODE="zram"
+HOSTNAME_VALUE="rcan-games"
+ASSUME_YES=0
+
+EFI_SIZE_MIB=1024
+SWAP_SIZE_MIB=8192
+GAMES_SPLIT_MIB=65536   # root gets 64 GiB when a games partition follows
+
+ROOT_MOUNT="/mnt/rcan-target"
+
+usage() {
+    sed -n '3,25p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+die() { rcan_err "$*"; exit 1; }
+
+while (( $# )); do
+    case "$1" in
+        list)        LIST_ONLY=1; shift ;;
+        --disk)      DISK="${2:?--disk needs a device}"; shift 2 ;;
+        --filesystem) FILESYSTEM="${2:?}"; shift 2 ;;
+        --games)     USE_GAMES=1; shift ;;
+        --swap)      SWAP_MODE="${2:?}"; shift 2 ;;
+        --hostname)  HOSTNAME_VALUE="${2:?}"; shift 2 ;;
+        --yes)       ASSUME_YES=1; shift ;;
+        -h|--help)   usage; exit 0 ;;
+        *)           die "unknown option: $1" ;;
+    esac
+done
+
+list_disks() {
+    printf '%-16s %8s  %s\n' DEVICE SIZE MODEL
+    lsblk -dpno NAME,SIZE,MODEL 2>/dev/null | while read -r name size model; do
+        printf '%-16s %8s  %s\n' "$name" "$size" "${model:-unknown}"
+    done
+    printf '\nThe live medium is not a valid target.\n'
+}
+
+if [[ "${LIST_ONLY:-0}" == "1" ]]; then
+    list_disks
+    exit 0
+fi
+
+rcan_require_root
+[[ -n "$DISK" ]] || die "--disk is required (rcan-install list shows the candidates)"
+[[ "$FILESYSTEM" == "btrfs" || "$FILESYSTEM" == "ext4" ]] || die "filesystem must be btrfs or ext4"
+[[ "$SWAP_MODE" == "zram" || "$SWAP_MODE" == "partition" || "$SWAP_MODE" == "none" ]] || die "swap must be zram, partition or none"
+[[ "$HOSTNAME_VALUE" =~ ^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$ ]] || die "invalid host name '$HOSTNAME_VALUE'"
+
+SFS="$(rcan_install_live_squashfs)" || die "no airootfs.sfs found under ${RCAN_MEDIA_ROOT}; run this from the live ISO"
+for tool in parted mkfs.fat mkfs.btrfs mkfs.ext4 unsquashfs rsync blkid lsblk; do
+    rcan_have "$tool" || die "$tool is missing on this image"
+done
+
+LIVE_MEDIA="$(findmnt -no SOURCE --target "$RCAN_MEDIA_ROOT" 2>/dev/null || true)"
+
+# ---- confirmation ----------------------------------------------------------
+printf '\nTarget disk : %s\n' "$DISK"
+printf 'Filesystem  : %s\n' "$FILESYSTEM"
+printf 'Game data   : %s\n' "$( (( USE_GAMES )) && echo 'separate partition' || echo 'same partition' )"
+printf 'Swap        : %s\n' "$SWAP_MODE"
+printf 'Host name   : %s\n' "$HOSTNAME_VALUE"
+printf '\nEVERY partition and every file on %s will be destroyed.\n' "$DISK"
+
+if (( ASSUME_YES == 0 )); then
+    [[ -t 0 ]] || die "no terminal for confirmation; re-run with --yes for automation"
+    printf 'Type the device path to continue: '
+    read -r answer
+    [[ "$answer" == "$DISK" ]] || die "confirmation did not match; nothing was written"
+fi
+
+rcan_install_refuse_device "$DISK" "$LIVE_MEDIA" || exit 1
+
+rcan_have efibootmgr || die "efibootmgr is missing (needed for the UEFI install)"
+rcan_have bootctl || die "bootctl is missing (systemd is incomplete on this image)"
+[[ -d /sys/firmware/efi ]] || die "this machine booted in BIOS mode; the installer supports UEFI only"
+
+part_name() {
+    local disk="$1" index="$2"
+    if [[ "$disk" =~ [0-9]$ ]]; then
+        printf '%sp%s' "$disk" "$index"
+    else
+        printf '%s%s' "$disk" "$index"
+    fi
+}
+
+# ---- partitioning ----------------------------------------------------------
+rcan_log "writing a new GPT label to $DISK"
+wipefs -a -- "$DISK" >/dev/null 2>&1 || true
+parted -s -- "$DISK" -- mklabel gpt
+
+next_start=1
+index=0
+ESP_PART=""
+ROOT_PART=""
+GAMES_PART=""
+SWAP_PART=""
+
+index=$(( index + 1 ))
+parted -s -- "$DISK" -- mkpart ESP fat32 "${next_start}MiB" "$(( next_start + EFI_SIZE_MIB ))MiB"
+parted -s -- "$DISK" -- set "$index" esp on
+ESP_PART="$(part_name "$DISK" "$index")"
+next_start=$(( next_start + EFI_SIZE_MIB ))
+
+if [[ "$SWAP_MODE" == "partition" ]]; then
+    index=$(( index + 1 ))
+    parted -s -- "$DISK" -- mkpart SWAP linux-swap "${next_start}MiB" "$(( next_start + SWAP_SIZE_MIB ))MiB"
+    SWAP_PART="$(part_name "$DISK" "$index")"
+    next_start=$(( next_start + SWAP_SIZE_MIB ))
+fi
+
+index=$(( index + 1 ))
+if (( USE_GAMES )); then
+    parted -s -- "$DISK" -- mkpart ROOT "$FILESYSTEM" "${next_start}MiB" "$(( next_start + GAMES_SPLIT_MIB ))MiB"
+    ROOT_PART="$(part_name "$DISK" "$index")"
+    next_start=$(( next_start + GAMES_SPLIT_MIB ))
+
+    index=$(( index + 1 ))
+    parted -s -- "$DISK" -- mkpart GAMES "$FILESYSTEM" "${next_start}MiB" 100%
+    GAMES_PART="$(part_name "$DISK" "$index")"
+else
+    parted -s -- "$DISK" -- mkpart ROOT "$FILESYSTEM" "${next_start}MiB" 100%
+    ROOT_PART="$(part_name "$DISK" "$index")"
+fi
+
+rcan_install_wait_parts "$DISK" "$index" || die "partition table did not settle"
+
+# ---- filesystems -----------------------------------------------------------
+rcan_log "formatting $ESP_PART as FAT32"
+mkfs.fat -F32 -n RCAN_ESP "$ESP_PART" >/dev/null
+
+if [[ "$SWAP_MODE" == "partition" && -n "$SWAP_PART" ]]; then
+    rcan_log "formatting $SWAP_PART as swap"
+    mkswap -L RCAN_SWAP "$SWAP_PART" >/dev/null
+fi
+
+rcan_log "formatting $ROOT_PART as $FILESYSTEM"
+if [[ "$FILESYSTEM" == "btrfs" ]]; then
+    mkfs.btrfs -f -L RCAN_ROOT "$ROOT_PART" >/dev/null
+else
+    mkfs.ext4 -F -L RCAN_ROOT "$ROOT_PART" >/dev/null
+fi
+
+if [[ -n "$GAMES_PART" ]]; then
+    rcan_log "formatting $GAMES_PART for game data"
+    if [[ "$FILESYSTEM" == "btrfs" ]]; then
+        mkfs.btrfs -f -L RCAN_GAMES "$GAMES_PART" >/dev/null
+    else
+        mkfs.ext4 -F -L RCAN_GAMES "$GAMES_PART" >/dev/null
+    fi
+fi
+
+# ---- mounts ----------------------------------------------------------------
+mkdir -p "$ROOT_MOUNT"
+mount "$ROOT_PART" "$ROOT_MOUNT"
+
+if [[ "$FILESYSTEM" == "btrfs" ]]; then
+    for sub in @ @home @log @snapshots; do
+        btrfs subvolume create "$ROOT_MOUNT/$sub" >/dev/null
+    done
+    umount "$ROOT_MOUNT"
+    mount -o "subvol=@,compress=zstd:1,noatime" "$ROOT_PART" "$ROOT_MOUNT"
+    mkdir -p "$ROOT_MOUNT/home" "$ROOT_MOUNT/var/log" "$ROOT_MOUNT/snapshots"
+    mount -o "subvol=@home,compress=zstd:1,noatime" "$ROOT_PART" "$ROOT_MOUNT/home"
+    mount -o "subvol=@log,compress=zstd:1,noatime" "$ROOT_PART" "$ROOT_MOUNT/var/log"
+    mount -o "subvol=@snapshots,compress=zstd:1,noatime" "$ROOT_PART" "$ROOT_MOUNT/snapshots"
+fi
+
+mkdir -p "$ROOT_MOUNT/boot"
+mount "$ESP_PART" "$ROOT_MOUNT/boot"
+
+if [[ -n "$GAMES_PART" ]]; then
+    mkdir -p "$ROOT_MOUNT/home/gamer/Games"
+    mount "$GAMES_PART" "$ROOT_MOUNT/home/gamer/Games"
+fi
+
+cleanup_mounts() {
+    set +e
+    for target in "$ROOT_MOUNT/home/gamer/Games" "$ROOT_MOUNT/boot" \
+                  "$ROOT_MOUNT/snapshots" "$ROOT_MOUNT/var/log" "$ROOT_MOUNT/home" "$ROOT_MOUNT"; do
+        [[ -d "$target" ]] && findmnt -M "$target" >/dev/null 2>&1 && umount -R "$target"
+    done
+    set -e
+}
+trap cleanup_mounts EXIT
+
+# ---- copy the image --------------------------------------------------------
+rcan_log "unpacking $SFS to $ROOT_MOUNT/$RCAN_STAGE_NAME (this takes several minutes)"
+unsquashfs -f -d "$ROOT_MOUNT/$RCAN_STAGE_NAME" "$SFS" >/dev/null || die "unsquashfs failed"
+
+rcan_log "copying the system to the target root"
+rsync -aHAX --numeric-ids --exclude="/$RCAN_STAGE_NAME" \
+    "$ROOT_MOUNT/$RCAN_STAGE_NAME/" "$ROOT_MOUNT/"
+
+# /home and /var/log are separate subvolumes on btrfs; copy them separately so
+# the first rsync does not write into the mount points underneath.
+if [[ "$FILESYSTEM" == "btrfs" ]]; then
+    rsync -aHAX --numeric-ids "$ROOT_MOUNT/$RCAN_STAGE_NAME/home/" "$ROOT_MOUNT/home/"
+    rsync -aHAX --numeric-ids "$ROOT_MOUNT/$RCAN_STAGE_NAME/var/log/" "$ROOT_MOUNT/var/log/"
+fi
+
+rm -rf -- "$ROOT_MOUNT/$RCAN_STAGE_NAME"
+
+# ---- system configuration --------------------------------------------------
+ROOT_UUID="$(rcan_install_uuid "$ROOT_PART")"
+ESP_UUID="$(rcan_install_uuid "$ESP_PART")"
+GAMES_UUID=""
+[[ -n "$GAMES_PART" ]] && GAMES_UUID="$(rcan_install_uuid "$GAMES_PART")"
+SWAP_UUID=""
+[[ -n "$SWAP_PART" ]] && SWAP_UUID="$(rcan_install_uuid "$SWAP_PART")"
+
+[[ -n "$ROOT_UUID" ]] || die "cannot read the UUID of $ROOT_PART"
+
+rcan_log "writing /etc/fstab"
+{
+    printf '# /etc/fstab - written by rcan-install (Module 5)\n'
+    printf '# Generated %s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+    if [[ "$FILESYSTEM" == "btrfs" ]]; then
+        printf 'UUID=%s /          btrfs subvol=@,compress=zstd:1,noatime 0 0\n' "$ROOT_UUID"
+        printf 'UUID=%s /home      btrfs subvol=@home,compress=zstd:1,noatime 0 0\n' "$ROOT_UUID"
+        printf 'UUID=%s /var/log   btrfs subvol=@log,compress=zstd:1,noatime 0 0\n' "$ROOT_UUID"
+        printf 'UUID=%s /snapshots btrfs subvol=@snapshots,compress=zstd:1,noatime 0 0\n' "$ROOT_UUID"
+    else
+        printf 'UUID=%s /     ext4 defaults,noatime 0 1\n' "$ROOT_UUID"
+    fi
+    printf 'UUID=%s /boot vfat umask=0077,shortname=winnt 0 2\n' "$ESP_UUID"
+    if [[ -n "$GAMES_UUID" ]]; then
+        printf 'UUID=%s /home/gamer/Games %s defaults,noatime 0 2\n' "$GAMES_UUID" "$FILESYSTEM"
+    fi
+    if [[ -n "$SWAP_UUID" ]]; then
+        printf 'UUID=%s none swap defaults 0 0\n' "$SWAP_UUID"
+    fi
+} > "$ROOT_MOUNT/etc/fstab"
+
+printf '%s\n' "$HOSTNAME_VALUE" > "$ROOT_MOUNT/etc/hostname"
+{
+    printf '127.0.0.1 localhost\n'
+    printf '::1       localhost\n'
+    printf '127.0.1.1 %s.localdomain %s\n' "$HOSTNAME_VALUE" "$HOSTNAME_VALUE"
+} > "$ROOT_MOUNT/etc/hosts"
+
+if [[ "$SWAP_MODE" == "zram" ]]; then
+    rcan_log "configuring zram swap"
+    mkdir -p "$ROOT_MOUNT/etc/systemd"
+    {
+        printf '# RCAN Games OS - compressed RAM swap (Module 5)\n'
+        printf '[zram0]\n'
+        printf 'zram-size = min(ram / 2, 8192)\n'
+        printf 'compression-algorithm = zstd\n'
+        printf 'swap-priority = 100\n'
+    } > "$ROOT_MOUNT/etc/systemd/zram-generator.conf"
+elif [[ "$SWAP_MODE" == "none" ]]; then
+    rm -f "$ROOT_MOUNT/etc/systemd/zram-generator.conf"
+fi
+
+# Marker used by status screens, the security check and rcan-update.
+install -d -m 0755 "$ROOT_MOUNT/opt/rcan"
+{
+    printf 'installed_at=%s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+    printf 'disk=%s\n' "$DISK"
+    printf 'filesystem=%s\n' "$FILESYSTEM"
+    printf 'root_uuid=%s\n' "$ROOT_UUID"
+    printf 'games_partition=%s\n' "${GAMES_UUID:-none}"
+    printf 'swap=%s\n' "$SWAP_MODE"
+    printf 'image_version=%s\n' "$(rcan_version_string)"
+} > "$ROOT_MOUNT/opt/rcan/installed"
+chmod 0644 "$ROOT_MOUNT/opt/rcan/installed"
+
+install -d -m 0755 "$ROOT_MOUNT/var/lib/rcan/updates" "$ROOT_MOUNT/var/lib/rcan/snapshots"
+
+# The player home belongs to gamer on the installed system, always.
+chown -R "$(id -u gamer):$(id -g gamer)" "$ROOT_MOUNT/home/gamer" 2>/dev/null || true
+
+# ---- initramfs -------------------------------------------------------------
+rcan_log "building the initramfs for the installed kernel"
+KERNEL_ARGS="rw quiet loglevel=3 nowatchdog apparmor=1 security=apparmor"
+KERNEL_ARGS="$KERNEL_ARGS lsm=landlock,lockdown,yaml,integrity,apparmor,bpf nvidia_drm.modeset=1 nvidia_drm.fbdev=1"
+if [[ "$FILESYSTEM" == "btrfs" ]]; then
+    KERNEL_ARGS="$KERNEL_ARGS rootflags=subvol=@"
+fi
+
+rcan_install_chroot "$ROOT_MOUNT" mkinitcpio -P >/dev/null 2>&1 \
+    || rcan_warn "mkinitcpio reported an error; boot will still use the ISO's initramfs"
+
+# ---- bootloader ------------------------------------------------------------
+rcan_log "installing systemd-boot on $ESP_PART"
+install -d -m 0755 "$ROOT_MOUNT/boot/loader/entries"
+rcan_install_chroot "$ROOT_MOUNT" bootctl --esp-path=/boot --no-variables install >/dev/null 2>&1 \
+    || rcan_warn "bootctl install reported an error"
+
+{
+    printf 'default  rcan-games-os.conf\n'
+    printf 'timeout  2\n'
+    printf 'console-mode max\n'
+    printf 'editor   no\n'
+} > "$ROOT_MOUNT/boot/loader/loader.conf"
+
+# The installed system never gets the developer-console entry.
+cat > "$ROOT_MOUNT/boot/loader/entries/rcan-games-os.conf" <<EOF
+title    RCAN Games OS
+linux    /vmlinuz-linux
+initrd   /initramfs-linux.img
+options  root=UUID=${ROOT_UUID} ${KERNEL_ARGS}
+EOF
+
+cat > "$ROOT_MOUNT/boot/loader/entries/rcan-games-os-recovery.conf" <<EOF
+title    RCAN Games OS - Recovery console (root password required)
+linux    /vmlinuz-linux
+initrd   /initramfs-linux.img
+options  root=UUID=${ROOT_UUID} ${KERNEL_ARGS} rcan.recovery=1 systemd.show_status=true
+EOF
+
+cat > "$ROOT_MOUNT/boot/loader/entries/rcan-games-os-safe.conf" <<EOF
+title    RCAN Games OS - Safe mode (no gamescope, no Hub)
+linux    /vmlinuz-linux
+initrd   /initramfs-linux.img
+options  root=UUID=${ROOT_UUID} ${KERNEL_ARGS} rcan.safe=1 systemd.show_status=true
+EOF
+
+# ---- services --------------------------------------------------------------
+rcan_log "enabling system services"
+for unit in greetd.service rcan-helper.service rcan-firstboot.service \
+            rcan-security-check.service NetworkManager.service bluetooth.service \
+            rcan-update-boot-ok.service; do
+    if [[ -f "$ROOT_MOUNT/etc/systemd/system/$unit" || -f "$ROOT_MOUNT/usr/lib/systemd/system/$unit" ]]; then
+        rcan_install_chroot "$ROOT_MOUNT" systemctl enable "$unit" >/dev/null 2>&1 \
+            || rcan_warn "could not enable $unit"
+    else
+        rcan_warn "unit not found on the image: $unit"
+    fi
+done
+
+# ---- root password ---------------------------------------------------------
+if [[ -t 0 ]]; then
+    printf '\nSet the root password (needed for the recovery boot entry):\n'
+    rcan_install_chroot "$ROOT_MOUNT" passwd root || rcan_warn "root password was not set"
+else
+    rcan_warn "no terminal: root stays locked; set a password from the recovery console before relying on it"
+fi
+
+# ---- finish ----------------------------------------------------------------
+sync
+rcan_log "install complete: RCAN Games OS on $DISK ($FILESYSTEM)"
+printf '\nRCAN Games OS is installed on %s.\n' "$DISK"
+printf 'Remove the ISO and reboot. The Hub starts automatically.\n'
+printf 'Recovery boot entry: "RCAN Games OS - Recovery console".\n'

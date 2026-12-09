@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# RCAN Games OS - Heroic Games Launcher entry point (Module 4)
+#
+# Heroic is the Epic Games and GOG client on Linux. It is not in the official
+# Arch repositories, so it is installed from Flathub (GPG-verified) into the
+# player's own home directory by `rcan-compat store-install heroic`.
+#
+# This wrapper is the allow-list target: rcan-launch validates this root-owned
+# file, and the wrapper starts the Flatpak app. The player never gets to run
+# an arbitrary binary.
+
+set -euo pipefail
+
+export RCAN_LOG_TAG="heroic"
+
+# shellcheck source=/usr/local/lib/rcan/common.sh
+. /usr/local/lib/rcan/common.sh
+
+APP_ID="com.heroicgameslauncher.hgl"
+
+if ! rcan_have flatpak; then
+    rcan_err "flatpak is not installed; Heroic cannot start"
+    printf 'Heroic Games Launcher needs Flatpak. It is missing on this build.\n' >&2
+    exit 1
+fi
+
+if ! flatpak info --user "$APP_ID" >/dev/null 2>&1 && ! flatpak info --system "$APP_ID" >/dev/null 2>&1; then
+    rcan_err "Heroic is not installed"
+    printf 'Heroic Games Launcher is not installed yet.\nStart it from the Hub: Uyumluluk > Heroic kur.\n' >&2
+    exit 1
+fi
+
+# Heroic needs the Wayland socket inside the Flatpak; the portal handles the
+# rest. The sandbox of Flatpak itself is the isolation layer here, so the
+# bubblewrap wrapper is not stacked on top of it (two nested user namespaces
+# break the Steam/Proton paths Heroic relies on).
+exec flatpak run --user "$APP_ID" "$@"

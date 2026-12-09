@@ -3,6 +3,7 @@
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -55,17 +56,20 @@ QList<HubController::StoreDescriptor> HubController::descriptors()
 {
     // Titles and subtitles are the product surface; ids must exist in
     // /usr/local/share/rcan/allowed-programs.conf or the card is disabled.
+    // The order is fixed and is the order of the platform carousel.
     return {
         {QStringLiteral("steam"), QStringLiteral("Steam"),
-         QStringLiteral("Linux + Proton kütüphanesi"), QStringLiteral("ST"), QStringLiteral("store")},
-        {QStringLiteral("steam-bigpicture"), QStringLiteral("Steam Big Picture"),
-         QStringLiteral("Kontrolcüye uygun Steam"), QStringLiteral("BP"), QStringLiteral("store")},
+         QStringLiteral("Linux + Proton kütüphanesi"), QStringLiteral("ST"), QStringLiteral("store"),
+         QStringLiteral("#66c0f4"), QStringLiteral("steam.svg")},
         {QStringLiteral("heroic"), QStringLiteral("Epic Games"),
-         QStringLiteral("Heroic başlatıcı"), QStringLiteral("EP"), QStringLiteral("store")},
+         QStringLiteral("Heroic ve Wine ile"), QStringLiteral("EP"), QStringLiteral("store"),
+         QStringLiteral("#e9e9e9"), QStringLiteral("epic.svg")},
         {QStringLiteral("heroic"), QStringLiteral("GOG"),
-         QStringLiteral("Heroic üzerinden GOG kütüphanesi"), QStringLiteral("GO"), QStringLiteral("store")},
+         QStringLiteral("Heroic üzerinden GOG"), QStringLiteral("GO"), QStringLiteral("store"),
+         QStringLiteral("#b060d8"), QStringLiteral("gog.svg")},
         {QStringLiteral("chromium-xcloud"), QStringLiteral("Xbox Cloud"),
-         QStringLiteral("Kiosk penceresinde xCloud"), QStringLiteral("XB"), QStringLiteral("cloud")},
+         QStringLiteral("Tarayıcıda xCloud"), QStringLiteral("XB"), QStringLiteral("cloud"),
+         QStringLiteral("#56b947"), QStringLiteral("xbox.svg")},
     };
 }
 
@@ -111,6 +115,12 @@ void HubController::checkAvailability()
         entry.insert(QStringLiteral("subtitle"), store.subtitle);
         entry.insert(QStringLiteral("glyph"), store.glyph);
         entry.insert(QStringLiteral("kind"), store.kind);
+        entry.insert(QStringLiteral("brandColor"), store.brandColor);
+        // The logo is optional: without the file the monogram is shown, and no
+        // broken image request is made to a path that does not exist.
+        const QString logoPath = QStringLiteral("/usr/local/share/rcan/logos/") + store.logoFile;
+        entry.insert(QStringLiteral("logoFile"),
+                     QFileInfo(logoPath).isFile() ? store.logoFile : QString());
         entry.insert(QStringLiteral("available"), false);
         entry.insert(QStringLiteral("checked"), false);
         m_stores.append(entry);

@@ -398,8 +398,14 @@ check_ref "AppArmor profile" "/etc/apparmor.d/rcan-hub"
 check_ref "session configuration" "/etc/rcan/session.conf"
 check_ref "launcher allow-list" "/usr/local/share/rcan/allowed-programs.conf"
 
-for bin in rcan-session rcan-status-screen rcan-launch rcan-maintenance; do
+for bin in rcan-session rcan-status-screen rcan-launch rcan-maintenance \
+           rcan-compat rcan-sandbox rcan-xcloud heroic \
+           rcan-install rcan-recovery rcan-update; do
     check_ref "executable" "/usr/local/bin/${bin}"
+done
+
+for lib in common.sh gamescope.sh compat.sh install-lib.sh; do
+    check_ref "library" "/usr/local/lib/rcan/${lib}"
 done
 
 # Every allow-listed path must be an absolute system path, never $HOME.
@@ -435,7 +441,8 @@ if [[ -n "$HUB_DIR" && -f "${HUB_DIR}/CMakeLists.txt" ]]; then
 
     missing_qml=0
     for qml in Main.qml Theme.qml Card.qml HintBar.qml HomeScreen.qml LibraryScreen.qml \
-               SettingsScreen.qml PerformanceScreen.qml NetworkScreen.qml PowerOverlay.qml; do
+               SettingsScreen.qml PerformanceScreen.qml NetworkScreen.qml PowerOverlay.qml \
+               CompatibilityScreen.qml; do
         if [[ -f "${HUB_DIR}/qml/${qml}" ]]; then
             : # counted below
         else
@@ -527,6 +534,154 @@ if grep -rq 'rcan-launch' "${HUB_DIR}/src/hubcontroller.cpp" 2>/dev/null; then
     pass "Hub launches stores through rcan-launch"
 else
     fail "Hub does not use rcan-launch; store launching would bypass the allow-list"
+fi
+
+# ---------------------------------------------------------------------------
+section "Module 4 - stores and compatibility layer"
+COMPAT="/usr/local/bin/rcan-compat"
+if [[ -f "${AIROOTFS}${COMPAT}" ]]; then
+    # Every subcommand the Hub calls must exist in the CLI.
+    for sub in list versions check create remove backup restore args run \
+               proton-install store-state store-install; do
+        if grep -qE "^[[:space:]]*${sub}\)" "${AIROOTFS}${COMPAT}"; then
+            pass "rcan-compat implements '${sub}'"
+        else
+            fail "rcan-compat is missing the '${sub}' subcommand"
+        fi
+    done
+    if grep -q 'rcan_compat_valid_name' "${AIROOTFS}${COMPAT}" \
+       && grep -q 'a-z0-9' "${AIROOTFS}/usr/local/lib/rcan/compat.sh"; then
+        pass "prefix names are validated before they become paths"
+    else
+        fail "prefix name validation missing (a name could escape the prefix directory)"
+    fi
+fi
+
+for pkg in wine winetricks vkd3d chromium flatpak; do
+    if grep -qx "$pkg" "${PROFILE_DIR}/packages.x86_64"; then
+        pass "Module 4 package present: ${pkg}"
+    else
+        fail "Module 4 package missing: ${pkg}"
+    fi
+done
+
+if grep -q '^chromium-xcloud|/usr/local/bin/rcan-xcloud|' "${AIROOTFS}/usr/local/share/rcan/allowed-programs.conf"; then
+    pass "Xbox Cloud launches through the kiosk wrapper, not plain chromium"
+else
+    fail "allow-list entry for chromium-xcloud does not point at rcan-xcloud"
+fi
+
+if grep -q '^heroic|/usr/local/bin/heroic|' "${AIROOTFS}/usr/local/share/rcan/allowed-programs.conf"; then
+    pass "Heroic launches through the root-owned wrapper"
+else
+    fail "allow-list entry for heroic does not point at /usr/local/bin/heroic"
+fi
+
+# The platform order is part of the product: Steam, Epic, GOG, Xbox.
+order="$(awk '/HubController::descriptors\(\)/,/^[[:space:]]*};/' "${HUB_DIR}/src/hubcontroller.cpp" 2>/dev/null \
+    | grep -oE 'QStringLiteral\("(steam|heroic|chromium-xcloud)"\)' \
+    | grep -oE '(steam|heroic|chromium-xcloud)' | tr '\n' ' ')"
+if [[ "$order" == "steam heroic heroic chromium-xcloud " ]]; then
+    pass "platform order is Steam, Epic, GOG, Xbox"
+else
+    fail "platform order changed or is incomplete: '${order}'"
+fi
+
+if grep -q 'SnapOneItem' "${HUB_DIR}/qml/HomeScreen.qml" 2>/dev/null \
+   && ! grep -q '% *hub.stores.length\|% *view.count' "${HUB_DIR}/qml/HomeScreen.qml" 2>/dev/null; then
+    pass "platform carousel snaps one card and has no wrap-around arithmetic"
+else
+    warn "cannot prove the carousel bounds statically; check HomeScreen.qml"
+fi
+
+# ---------------------------------------------------------------------------
+section "Module 5 - installer, recovery and updates"
+for file in /usr/local/bin/rcan-install /usr/local/bin/rcan-recovery /usr/local/bin/rcan-update; do
+    if grep -q 'rcan_require_root' "${AIROOTFS}${file}" 2>/dev/null; then
+        pass "$(basename "$file") requires root"
+    else
+        fail "$(basename "$file") does not require root"
+    fi
+done
+
+if grep -q 'confirmation did not match' "${AIROOTFS}/usr/local/bin/rcan-install" \
+   && grep -q 'rcan_install_refuse_device' "${AIROOTFS}/usr/local/bin/rcan-install"; then
+    pass "installer asks for typed confirmation and refuses the live medium"
+else
+    fail "installer data-loss protection is missing"
+fi
+
+if grep -q 'mklabel gpt' "${AIROOTFS}/usr/local/bin/rcan-install" \
+   && grep -q 'mkpart ESP' "${AIROOTFS}/usr/local/bin/rcan-install"; then
+    pass "installer writes a GPT layout with an EFI system partition"
+else
+    fail "installer does not create the GPT/ESP layout"
+fi
+
+if grep -q 'subvolume create' "${AIROOTFS}/usr/local/bin/rcan-install" \
+   && grep -q 'subvol=@home' "${AIROOTFS}/usr/local/bin/rcan-install"; then
+    pass "btrfs install creates @, @home, @log and @snapshots"
+else
+    fail "btrfs subvolume layout is missing from the installer"
+fi
+
+if grep -q '/opt/rcan/installed' "${AIROOTFS}/usr/local/bin/rcan-install"; then
+    pass "installer writes the installed-system marker"
+else
+    fail "installer does not write /opt/rcan/installed"
+fi
+
+if grep -q 'root=UUID=' "${AIROOTFS}/usr/local/bin/rcan-install" \
+   && grep -q 'rcan.recovery=1' "${AIROOTFS}/usr/local/bin/rcan-install"; then
+    pass "installer writes UUID-based boot entries with a recovery entry"
+else
+    fail "installed boot entries are missing or not UUID-based"
+fi
+
+for entry in 04-rcan-games-os-install.conf; do
+    if [[ -f "${PROFILE_DIR}/efiboot/loader/entries/${entry}" ]] \
+       && grep -q 'rcan.install=1' "${PROFILE_DIR}/efiboot/loader/entries/${entry}"; then
+        pass "installer boot entry present: ${entry}"
+    else
+        fail "installer boot entry missing: ${entry}"
+    fi
+done
+
+for unit in rcan-install-console.service rcan-safe-getty.service rcan-update-boot-ok.service; do
+    if [[ -f "${AIROOTFS}/etc/systemd/system/${unit}" ]]; then
+        pass "unit present: ${unit}"
+    else
+        fail "unit missing: ${unit}"
+    fi
+done
+
+if grep -q '!rcan.install' "${AIROOTFS}/etc/systemd/system/greetd.service.d/10-rcan.conf" \
+   && grep -q '!rcan.safe' "${AIROOTFS}/etc/systemd/system/greetd.service.d/10-rcan.conf"; then
+    pass "greetd is suppressed in installer and safe mode"
+else
+    fail "greetd boot-mode gates are incomplete"
+fi
+
+for script in build-iso.sh validate-profile.sh check-dependencies.sh clean-build.sh verify-iso.sh; do
+    if [[ -f "${SCRIPT_DIR}/${script}" ]]; then
+        pass "build script present: ${script}"
+    else
+        fail "build script missing: ${script}"
+    fi
+done
+
+if grep -q 'verify-iso.sh' "${SCRIPT_DIR}/build-iso.sh" \
+   && grep -q 'sha256sum' "${SCRIPT_DIR}/build-iso.sh"; then
+    pass "build-iso.sh verifies the image and writes a checksum"
+else
+    fail "build-iso.sh does not verify the image"
+fi
+
+if grep -q 'btrfs subvolume snapshot' "${AIROOTFS}/usr/local/bin/rcan-update" \
+   && grep -q 'rcan-update-boot-ok.service' "${AIROOTFS}/usr/local/bin/rcan-install"; then
+    pass "updates snapshot the root and confirm the next boot"
+else
+    fail "update rollback/confirmation wiring is missing"
 fi
 
 # ---------------------------------------------------------------------------

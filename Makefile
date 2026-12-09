@@ -2,6 +2,8 @@
 #
 # make validate   static checks, no root, no ISO build
 # make validate-online  same, plus verify every package name against Arch
+# make check      verify this host can build the ISO (tools, space, profile)
+# make verify-iso ISO=...  verify a built image (checksum, label, contents)
 # make lint       shellcheck on every shipped script (if installed)
 # make hub        compile the Hub and helper into the profile (Arch host)
 # make build      build the ISO (requires Arch Linux + root)
@@ -13,7 +15,7 @@ SHELL := /usr/bin/env bash
 PROFILE := os/profile
 OUT := out
 
-.PHONY: all validate validate-online lint hub build run run-headless clean help
+.PHONY: all validate validate-online check verify-iso lint hub build run run-headless clean help
 
 help:
 	@sed -n '2,12p' Makefile | sed 's/^# \{0,1\}//'
@@ -23,6 +25,13 @@ validate:
 
 validate-online:
 	@./os/scripts/validate-profile.sh --online
+
+check:
+	@./os/scripts/check-dependencies.sh
+
+verify-iso:
+	@if [ -z "$(ISO)" ]; then echo "usage: make verify-iso ISO=out/rcan-games-os-*.iso"; exit 1; fi
+	@./os/scripts/verify-iso.sh "$(ISO)"
 
 lint:
 	@if ! command -v shellcheck >/dev/null 2>&1; then \
@@ -52,5 +61,4 @@ run-headless:
 	./os/scripts/run-qemu.sh "$$iso" --headless
 
 clean:
-	@rm -rf -- $(OUT) /var/tmp/rcan-archiso-work
-	@echo "removed $(OUT) and /var/tmp/rcan-archiso-work"
+	@./os/scripts/clean-build.sh --out

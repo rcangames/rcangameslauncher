@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(rcan-hub VERSION 0.2.0 LANGUAGES CXX)
+project(rcan-hub VERSION 0.3.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -39,6 +39,7 @@ add_executable(rcan-hub
     src/powercontroller.cpp
     src/networkcontroller.cpp
     src/settingscontroller.cpp
+    src/compatcontroller.cpp
     src/systeminfo.cpp
     src/gamepadrouter.cpp
 )

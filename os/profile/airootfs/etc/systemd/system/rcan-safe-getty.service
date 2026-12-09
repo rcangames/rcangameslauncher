@@ -1,0 +1,25 @@
+[Unit]
+Description=RCAN Games OS safe mode console (no gamescope, no Hub)
+Documentation=file:///usr/local/bin/rcan-recovery
+# Boot entry "Safe mode" adds rcan.safe=1. greetd is suppressed by its drop-in,
+# and this unit gives the operator a root login on tty1 to inspect the session
+# logs and start the session again when the graphics stack is the problem.
+ConditionKernelCommandLine=rcan.safe=1
+After=systemd-user-sessions.service local-fs.target
+Conflicts=greetd.service rcan-recovery-getty.service rcan-dev-console.service rcan-install-console.service
+
+[Service]
+Type=idle
+ExecStart=-/usr/bin/agetty --noclear --login-program /usr/bin/login tty1 linux
+Restart=always
+RestartSec=2
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=no
+StandardInput=tty
+StandardOutput=tty
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

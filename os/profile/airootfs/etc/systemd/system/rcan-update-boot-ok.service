@@ -1,0 +1,19 @@
+[Unit]
+Description=RCAN Games OS update boot confirmation
+Documentation=file:///usr/local/bin/rcan-update
+# Runs on every boot. When a previous rcan-update left a pending marker, this
+# boot is the proof that the new packages start, so the marker becomes a
+# recorded success. A machine that never gets here keeps the marker, which is
+# what tells the recovery console that the last update was not confirmed.
+After=multi-user.target local-fs.target
+ConditionPathExists=/var/lib/rcan/updates/pending
+
+[Service]
+Type=oneshot
+RemainAfterExit=no
+ExecStart=/bin/sh -c 'printf "timestamp=%s\nstatus=success\ndetail=boot confirmed after update\n" "$(date -u +%%Y-%%m-%%dT%%H:%%M:%%SZ)" > /var/lib/rcan/updates/last-result && rm -f /var/lib/rcan/updates/pending'
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

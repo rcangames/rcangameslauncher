@@ -125,8 +125,12 @@ shadow
 evtest
 
 # ---------------------------------------------------------------------------
-# Game compatibility baseline (Module 4 extends this with Proton-GE, DXVK,
-# VKD3D-Proton, Heroic and the sandbox profiles)
+# Module 4 - stores, compatibility layer, sandbox
+#
+# Steam and Chromium are distribution packages. Heroic (Epic/GOG) has no
+# package in the official repositories: it is installed from Flathub into the
+# player's own home by `rcan-compat store-install heroic`, so flatpak and the
+# desktop portals are part of the image instead of an AUR build.
 # ---------------------------------------------------------------------------
 steam
 gamemode
@@ -134,3 +138,23 @@ lib32-gamemode
 mangohud
 lib32-mangohud
 wine
+winetricks
+vkd3d
+chromium
+flatpak
+xdg-desktop-portal
+xdg-desktop-portal-gtk
+noto-fonts-emoji
+zstd
+curl
+
+# ---------------------------------------------------------------------------
+# Module 5 - installer, recovery and updates
+#
+# The installer copies the live squashfs to the target disk, so squashfs-tools
+# and rsync must be on the media. zram-generator provides swap without a swap
+# partition on low-memory machines.
+# ---------------------------------------------------------------------------
+squashfs-tools
+rsync
+zram-generator

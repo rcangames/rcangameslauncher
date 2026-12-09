@@ -1,4 +1,4 @@
-# Test matrisi — Modül 1, 2 ve 3
+# Test matrisi — Modül 1–5
 
 Bu dosya, istenen 17 testin her birinin **hangi modülde** karşılandığını,
 komutunu, beklenen sonucunu ve **bu depo ortamında çalıştırılıp
@@ -9,14 +9,18 @@ komutunu, beklenen sonucunu ve **bu depo ortamında çalıştırılıp
 
 | Kontrol | Komut | Sonuç |
 |---|---|---|
-| Profil doğrulama | `./os/scripts/validate-profile.sh` | **OK** — 152 pass, 0 fail |
-| Paket adları | `./os/scripts/validate-profile.sh --online` | **OK** — 82/82 paket resmi Arch deposunda |
-| Shell lint | `shellcheck -x --severity=warning ...` | **temiz** |
-| Sözdizimi (shell) | `bash -n` (tüm betikler) | **temiz** |
-| C++ derlemesi | `cmake --build` (Qt 6.4.2, SDL3 3.4.22) | **0 hata** — 4 derleme hatası bulundu ve düzeltildi |
-| Hub'ı açma | `QT_QPA_PLATFORM=offscreen ./rcan-hub` | Main.qml yüklendi, QML uyarısı yok (1 QML hatası bulundu ve düzeltildi) |
-| QML sözdizimi + tipler | `qmllint os/hub/qml/*.qml` (Qt 6.12) | **0 hata** (yalnız bağlam özellikleri için uyarı) |
-| Betik davranışı | taklit kökte `rcan-status-screen --report`, `rcan-launch --list/--check`, `security-check.sh` | rapor/ret davranışları doğru |
+| Profil doğrulama | `./os/scripts/validate-profile.sh` | **OK** — 221 pass, 3 warning, 0 fail |
+| Shell sözdizimi | `bash -n` (tüm betikler) | **temiz** |
+| C++ derlemesi | `cmake --build` (Qt 6.4.2, SDL3 3.2.10) | **0 hata, 0 uyarı** (0.3.0: `compatcontroller` dahil) |
+| Hub'ı açma + ekran görüntüsü | offscreen + `grabWindow`, 1920×1080 | 6 ekran açıldı; carousel ve uyumluluk ekranı görüntülendi |
+| `rcan-compat` prefix akışı | taklit kök (`PATH` içinde sahte `wine`/`wineboot`) | oluştur, listele, args, yedekle, geri yükle, sil çalıştı; `../escape` adı reddedildi; `--yes` olmadan silme/geri yükleme reddedildi |
+| Proton-GE doğrulama kapısı | `rcan-compat proton-install 'bad tag'` | reddedildi (geçersiz etiket) |
+| Mağaza kurulum kapısı | `rcan-compat store-install steam` | reddedildi (Steam ISO'dan gelir) |
+| `rcan-install` koruma mantığı | kod okuması + doğrulayıcı | yazılı onay, canlı medya reddi, UUID'li girdiler statik olarak doğrulandı; **çalıştırılmadı** |
+
+> Not: `--online` paket kontrolü ve `shellcheck`/`qmllint` bu oturumda
+> çalıştırılmadı (ağ/tool yok). Önceki oturumdaki `--online` sonucu 82/82 idi;
+> paket listesi 0.3.0'da büyüdü, bu yüzden o sayı yeniden üretilmelidir.
 
 Modül 2'de bu testler gerçek bir hata buldu: tanı ekranı `gamescope.sh`'i source
 etmiyordu. Düzeltildi.
@@ -30,7 +34,14 @@ etmiyordu. Düzeltildi.
 - **ISO derlemesi** (`mkarchiso`): Arch Linux + root + loop mount gerekir.
 - **UEFI/BIOS açılış, oturum, ses, Bluetooth, kontrolcü, güç, ağ, GPU, RAM
   ölçümü**: fiziksel donanım gerekir.
-- **Steam/Proton/Epic/GOG/xCloud**: Modül 4 kodu ve gerçek hesaplar gerekir.
+- **Steam/Proton/Epic/GOG/xCloud çalıştırma**: Modül 4 kodu hazır; gerçek
+  hesaplar, ağ ve GPU gerekir.
+- **ISO derleme/doğrulama (`build-iso.sh`, `verify-iso.sh`)**: Arch + root +
+  loop mount gerekir. Betiklerin yalnız sözdizimi doğrulandı.
+- **Diske kurulum (`rcan-install`)**: hedef disk ve UEFI firmware gerekir.
+  Bu ortamda çalıştırmak veri kaybı üretir; çalıştırılmadı.
+- **Rollback / boot onayı (`rcan-recovery`, `rcan-update`)**: kurulu btrfs
+  sistem ve yeniden başlatma gerekir.
 
 ---
 
@@ -57,6 +68,34 @@ etmiyordu. Düzeltildi.
 | 17 | Boşta RAM tüketimi hedefe ulaşıyor mu? | 1+2+3 | aşağıdaki ölçüm | 1.5–2.5 GB | **çalıştırılmadı** |
 
 ---
+
+## İstenen 23 testin durumu (0.3.0)
+
+| # | Test | Durum | Not |
+|---|---|---|---|
+| 1 | Hub açılışı | **headless doğrulandı** | offscreen + yazılım render, 6 ekran |
+| 2 | Gamepad algılama | çalıştırılmadı | SDL3 kodu derlendi; cihaz yok |
+| 3 | Platform seçimi | **headless doğrulandı** | 4 kart, kırmızı çerçeve |
+| 4 | Yatay kaydırma sınırları | **kod düzeyinde** | `SnapOneItem`, döngü aritmetiği yok; canlı tuş testi yapılmadı |
+| 5 | Steam başlatma | çalıştırılmadı | Steam ve ağ gerekir |
+| 6 | Epic başlatma | çalıştırılmadı | Heroic + Flatpak + hesap gerekir |
+| 7 | GOG başlatma | çalıştırılmadı | aynı |
+| 8 | Xbox Cloud açılışı | çalıştırılmadı | Chromium + ağ + abonelik gerekir |
+| 9 | Wine prefix oluşturma | **taklit kökte çalıştı** | gerçek Wine ile çalıştırılmadı |
+| 10 | Proton sürüm seçimi | kısmi | etiket doğrulama ve kurulum kapısı çalıştı; indirme yapılmadı |
+| 11 | DXVK kontrolü | **komut çalıştı** | "not installed" döndü (Proton yok) |
+| 12 | VKD3D-Proton kontrolü | **komut çalıştı** | "not installed" döndü |
+| 13 | Gamescope oyun oturumu | çalıştırılmadı | GPU + gerçek oturum gerekir |
+| 14 | Kapanınca Hub'a dönüş | çalıştırılmadı | gerçek istemci gerekir |
+| 15 | ISO profil doğrulaması | **OK** | 221 kontrol |
+| 16 | ISO derlemesi | çalıştırılmadı | Arch + root gerekir |
+| 17 | ISO bütünlük kontrolü | çalıştırılmadı | üretilmiş ISO yok |
+| 18 | UEFI açılışı | çalıştırılmadı | firmware gerekir |
+| 19 | Gerçek diske kurulum | çalıştırılmadı | disk gerekir; yıkıcı |
+| 20 | Yeniden başlatma | çalıştırılmadı | kurulum gerekir |
+| 21 | Kalıcı kullanıcı verileri | çalıştırılmadı | kurulum gerekir |
+| 22 | Oyun kütüphanesi kalıcılığı | çalıştırılmadı | kurulum + oyun gerekir |
+| 23 | Kurtarma sistemi | çalıştırılmadı | btrfs kurulum gerekir |
 
 ## Modül 3 için ek testler
 

@@ -1,0 +1,417 @@
+#!/usr/bin/env bash
+# RCAN Games OS - Wine / Proton compatibility manager (Module 4)
+#
+# Runs as the player. It never needs root: every artifact it writes lives
+# inside the player's own data directory, and every binary it starts is
+# either a distribution package (wine, tar, zstd) or a Proton build the player
+# installed with a verified checksum.
+#
+#   rcan-compat list                         prefixes, one per line
+#   rcan-compat list --json                  same, as a JSON array
+#   rcan-compat versions                     wine, proton, dxvk, vkd3d
+#   rcan-compat check                        compatibility stack report
+#   rcan-compat create NAME ENGINE VERSION   create a prefix (wine | proton)
+#   rcan-compat remove NAME --yes            delete a prefix
+#   rcan-compat backup NAME                  tar.zst copy of a prefix
+#   rcan-compat restore NAME --yes           restore the last backup
+#   rcan-compat args NAME [ARG...]           read or write launch arguments
+#   rcan-compat run NAME PROGRAM [ARG...]    run a Windows program in a prefix
+#   rcan-compat proton-install TAG [--allow-unpinned]
+#   rcan-compat proton-remove TAG
+#   rcan-compat store-state ID               steam | heroic | chromium-xcloud
+#   rcan-compat store-install heroic         install Heroic through Flatpak
+#
+# Exit status: 0 success, 1 failure, 2 bad usage.
+
+set -uo pipefail
+
+export RCAN_LOG_TAG="rcan-compat"
+
+# shellcheck source=/usr/local/lib/rcan/common.sh
+. /usr/local/lib/rcan/common.sh
+# shellcheck source=/usr/local/lib/rcan/compat.sh
+. /usr/local/lib/rcan/compat.sh
+
+usage() {
+    sed -n '3,24p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+die_usage() {
+    rcan_err "$*"
+    usage >&2
+    exit 2
+}
+
+require_name() {
+    rcan_compat_valid_name "${1:-}" || rcan_die "invalid prefix name '${1:-}' (a-z, 0-9, _ and -, at most 32 characters)"
+}
+
+now_iso() {
+    date -u '+%Y-%m-%dT%H:%M:%SZ'
+}
+
+cmd_list() {
+    local json=0
+    [[ "${1:-}" == "--json" ]] && json=1
+
+    if (( json )); then
+        local first=1 name engine version created
+        printf '['
+        while IFS='|' read -r name engine version created; do
+            [[ -n "$name" ]] || continue
+            (( first )) || printf ','
+            first=0
+            printf '{"name":"%s","engine":"%s","version":"%s","created":"%s"}' \
+                "$name" "$engine" "$version" "$created"
+        done < <(rcan_compat_list)
+        printf ']\n'
+        return 0
+    fi
+
+    local count=0
+    printf '%-24s %-8s %-28s %s\n' NAME ENGINE VERSION CREATED
+    while IFS='|' read -r name engine version created; do
+        [[ -n "$name" ]] || continue
+        printf '%-24s %-8s %-28s %s\n' "$name" "$engine" "$version" "$created"
+        count=$(( count + 1 ))
+    done < <(rcan_compat_list)
+    (( count > 0 )) || printf '(no prefixes yet)\n'
+}
+
+cmd_versions() {
+    local wine_version proton_tags tag
+    if wine_version="$(wine --version 2>/dev/null)"; then
+        printf 'wine=%s\n' "$wine_version"
+    else
+        printf 'wine=not installed\n'
+    fi
+
+    proton_tags="$(rcan_compat_proton_tags | tr '\n' ' ')"
+    printf 'proton_ge=%s\n' "${proton_tags:-none}"
+    printf 'dxvk=%s\n' "$(rcan_compat_dxvk_state)"
+    printf 'vkd3d=%s\n' "$(rcan_compat_vkd3d_state)"
+    printf 'steam=%s\n' "$(rcan_compat_steam_state)"
+    printf 'heroic=%s\n' "$(rcan_compat_heroic_state)"
+    for tag in $(rcan_compat_proton_tags); do
+        printf 'proton_tag=%s\n' "$tag"
+    done
+}
+
+cmd_check() {
+    local failures=0
+    printf 'wine:     '
+    if wine --version 2>/dev/null; then :; else printf 'missing\n'; failures=$(( failures + 1 )); fi
+
+    printf 'proton-g: %s\n' "$(rcan_compat_proton_tags | tr '\n' ' ' | sed 's/ $//; s/^$/none/')"
+    printf 'dxvk:     %s\n' "$(rcan_compat_dxvk_state)"
+    printf 'vkd3d:    %s\n' "$(rcan_compat_vkd3d_state)"
+    printf 'steam:    %s\n' "$(rcan_compat_steam_state)"
+    printf 'heroic:   %s\n' "$(rcan_compat_heroic_state)"
+
+    printf 'vulkan64: '
+    if rcan_have vulkaninfo; then
+        vulkaninfo --summary >/dev/null 2>&1 && printf 'ok\n' || { printf 'vulkaninfo failed\n'; failures=$(( failures + 1 )); }
+    else
+        printf 'vulkan-tools missing\n'
+        failures=$(( failures + 1 ))
+    fi
+
+    printf 'vulkan32: '
+    if [[ -e /usr/lib32/libvulkan.so.1 ]]; then
+        printf 'ok (/usr/lib32/libvulkan.so.1)\n'
+    else
+        printf 'missing (lib32-vulkan-icd-loader)\n'
+        failures=$(( failures + 1 ))
+    fi
+
+    printf 'wine32:   '
+    if [[ -e /usr/lib32/wine ]]; then
+        printf 'ok (/usr/lib32/wine)\n'
+    else
+        printf 'missing (32-bit wine)\n'
+        failures=$(( failures + 1 ))
+    fi
+
+    if (( failures > 0 )); then
+        rcan_warn "${failures} compatibility component(s) are missing"
+        return 1
+    fi
+    rcan_log "compatibility stack complete"
+    return 0
+}
+
+cmd_create() {
+    local name="${1:-}" engine="${2:-}" version="${3:-}"
+    [[ -n "$name" && -n "$engine" && -n "$version" ]] || die_usage "create needs NAME ENGINE VERSION"
+    require_name "$name"
+
+    case "$engine" in
+        wine)
+            [[ "$version" == "system" ]] || rcan_die "wine prefixes use the installed wine (version 'system')"
+            rcan_have wine || rcan_die "wine is not installed"
+            ;;
+        proton)
+            rcan_compat_proton_binary "$version" >/dev/null || rcan_die "Proton-GE '${version}' is not installed (rcan-compat proton-install ${version})"
+            ;;
+        *)
+            rcan_die "unknown engine '$engine' (wine | proton)"
+            ;;
+    esac
+
+    local dir
+    dir="$(rcan_compat_prefix_dir "$name")"
+    if [[ -e "$dir" ]]; then
+        rcan_die "prefix '$name' already exists at $dir"
+    fi
+
+    mkdir -p "$(dirname "$dir")" || rcan_die "cannot create $(dirname "$dir")"
+    rcan_compat_write_conf "$name" "$engine" "$version" "$(now_iso)" ""
+
+    rcan_compat_export_env "$name" || rcan_die "cannot build the environment for '$name'"
+
+    rcan_log "creating $engine prefix '$name' at $dir"
+    if [[ "$engine" == "wine" ]]; then
+        if ! wineboot --init >/dev/null 2>&1; then
+            rm -rf "$(dirname "$dir")"
+            rcan_die "wineboot failed; prefix removed"
+        fi
+    else
+        mkdir -p "$dir/drive_c"
+        local proton
+        proton="$(rcan_compat_proton_binary "$version")"
+        # Proton initialises its prefix on the first run. cmd.exe /c exit is the
+        # documented way to do that without starting a game.
+        if ! "$proton" run "$dir/drive_c/windows/system32/cmd.exe" /c exit >/dev/null 2>&1; then
+            rcan_warn "Proton prefix was created but initialisation returned an error; start a game to finish it"
+        fi
+    fi
+
+    rcan_log "prefix '$name' ready"
+    printf '%s\n' "$dir"
+}
+
+cmd_remove() {
+    local name="${1:-}" confirm="${2:-}"
+    require_name "$name"
+    rcan_compat_conf_path "$name" >/dev/null
+    [[ -f "$(rcan_compat_conf_path "$name")" ]] || rcan_die "prefix '$name' does not exist"
+    [[ "$confirm" == "--yes" ]] || rcan_die "refusing to delete without --yes"
+
+    local dir
+    dir="$(dirname "$(rcan_compat_prefix_dir "$name")")"
+    rcan_log "removing prefix '$name' ($dir)"
+    rm -rf -- "$dir"
+    rcan_log "prefix '$name' removed"
+}
+
+cmd_backup() {
+    local name="${1:-}" dir parent archive
+    require_name "$name"
+    dir="$(rcan_compat_prefix_dir "$name")"
+    [[ -d "$dir" ]] || rcan_die "prefix '$name' does not exist"
+    rcan_have zstd || rcan_die "zstd is not installed"
+    rcan_have tar || rcan_die "tar is not installed"
+
+    parent="$(dirname "$dir")"
+    archive="$parent/backup.tar.zst"
+    rcan_log "backing up '$name' to $archive"
+    # Library paths are absolute inside the prefix; keep tar out of the way by
+    # archiving relative to the prefix parent.
+    if ( cd "$parent" && tar --zstd -cf "$(basename "$archive")" prefix ); then
+        printf '%s\n' "$archive"
+        return 0
+    fi
+    rcan_die "backup failed"
+}
+
+cmd_restore() {
+    local name="${1:-}" confirm="${2:-}" dir parent archive
+    require_name "$name"
+    dir="$(rcan_compat_prefix_dir "$name")"
+    parent="$(dirname "$dir")"
+    archive="$parent/backup.tar.zst"
+    [[ -f "$archive" ]] || rcan_die "no backup for '$name' ($archive)"
+    [[ "$confirm" == "--yes" ]] || rcan_die "refusing to overwrite the prefix without --yes"
+
+    rcan_log "restoring '$name' from $archive"
+    mv -- "$dir" "$dir.before-restore" || rcan_die "cannot move the current prefix aside"
+    if ( cd "$parent" && tar --zstd -xf "$(basename "$archive")" ); then
+        rm -rf -- "$dir.before-restore"
+        rcan_log "prefix '$name' restored"
+        return 0
+    fi
+    rm -rf -- "$dir"
+    mv -- "$dir.before-restore" "$dir"
+    rcan_die "restore failed; the previous prefix was put back"
+}
+
+cmd_args() {
+    local name="${1:-}"
+    require_name "$name"
+    shift || true
+    [[ -f "$(rcan_compat_conf_path "$name")" ]] || rcan_die "prefix '$name' does not exist"
+
+    if (( $# == 0 )); then
+        rcan_compat_read_conf "$name" args
+        printf '\n'
+        return 0
+    fi
+
+    local engine version created joined
+    engine="$(rcan_compat_read_conf "$name" engine)"
+    version="$(rcan_compat_read_conf "$name" version)"
+    created="$(rcan_compat_read_conf "$name" created)"
+    joined="$*"
+    rcan_compat_write_conf "$name" "$engine" "$version" "$created" "$joined"
+    rcan_log "launch arguments for '$name' set to: $joined"
+}
+
+cmd_run() {
+    local name="${1:-}"
+    require_name "$name"
+    shift || true
+    (( $# > 0 )) || die_usage "run needs NAME PROGRAM [ARG...]"
+
+    rcan_compat_export_env "$name" || rcan_die "prefix '$name' has an unknown engine"
+    local engine version args
+    engine="$(rcan_compat_read_conf "$name" engine)"
+    version="$(rcan_compat_read_conf "$name" version)"
+    args="$(rcan_compat_read_conf "$name" args || true)"
+
+    rcan_log "running in prefix '$name' ($engine $version): $*"
+    if [[ "$engine" == "proton" ]]; then
+        local proton
+        proton="$(rcan_compat_proton_binary "$version")" || rcan_die "Proton-GE '$version' is missing"
+        # shellcheck disable=SC2086
+        exec "$proton" run "$@" $args
+    fi
+    # shellcheck disable=SC2086
+    exec wine "$@" $args
+}
+
+# Downloads a Proton-GE release and verifies it against the pinned checksum in
+# /usr/local/share/rcan/compat-components.conf. An unpinned build needs the
+# explicit --allow-unpinned flag; the default refuses it.
+cmd_proton_install() {
+    local tag="${1:-}" allow_unpinned="${2:-}"
+    [[ -n "$tag" ]] || die_usage "proton-install needs TAG"
+    [[ "$tag" =~ ^[A-Za-z0-9._-]+$ ]] || rcan_die "invalid tag '$tag'"
+
+    rcan_have curl || rcan_die "curl is not installed"
+    rcan_have tar || rcan_die "tar is not installed"
+
+    local root tmp url expected actual
+    root="$(rcan_compat_proton_root)"
+    [[ -d "$root/$tag" ]] && rcan_die "Proton-GE '$tag' is already installed"
+
+    expected=""
+    if [[ -r "$RCAN_COMPAT_COMPONENTS" ]]; then
+        expected="$(awk -F'|' -v t="$tag" '$1 == "proton-ge" && $2 == t { print $3; exit }' "$RCAN_COMPAT_COMPONENTS")"
+    fi
+
+    url="https://github.com/GloriousEggroll/proton-ge-custom/releases/download/${tag}/${tag}.tar.gz"
+    tmp="$(mktemp -d)" || rcan_die "cannot create a temporary directory"
+    trap 'rm -rf -- "$tmp"' EXIT
+
+    rcan_log "downloading $url"
+    curl -fL --retry 2 --connect-timeout 20 -o "$tmp/proton.tar.gz" "$url" \
+        || rcan_die "download failed"
+
+    # Without a pinned digest, the release's own .sha512sum file is the next
+    # best proof that the download arrived intact. It does not prove that the
+    # upstream asset did not change; a pinned entry in
+    # compat-components.conf does.
+    if [[ -z "$expected" ]]; then
+        if curl -fsL --retry 2 --connect-timeout 20 -o "$tmp/proton.sha512" "${url}.sha512sum"; then
+            expected="$(awk 'NF >= 1 { print $1; exit }' "$tmp/proton.sha512")"
+            rcan_log "using the published sha512sum of '$tag'"
+        fi
+    fi
+
+    if [[ -z "$expected" && "$allow_unpinned" != "--allow-unpinned" ]]; then
+        rcan_die "no checksum available for '$tag'; pass --allow-unpinned to install it without verification"
+    fi
+
+    actual="$(sha512sum "$tmp/proton.tar.gz" | awk '{print $1}')"
+    if [[ -n "$expected" ]]; then
+        [[ "$actual" == "$expected" ]] || rcan_die "checksum mismatch for '$tag' (expected $expected, got $actual)"
+        rcan_log "sha512 verified for '$tag'"
+    else
+        rcan_warn "'$tag' installed without a checksum; recorded digest $actual"
+    fi
+
+    mkdir -p "$root" || rcan_die "cannot create $root"
+    tar -xzf "$tmp/proton.tar.gz" -C "$root" || rcan_die "cannot unpack Proton-GE"
+    [[ -x "$root/$tag/proton" ]] || rcan_die "archive did not contain $tag/proton"
+    rcan_log "Proton-GE '$tag' installed at $root/$tag"
+}
+
+cmd_proton_remove() {
+    local tag="${1:-}" root
+    [[ -n "$tag" ]] || die_usage "proton-remove needs TAG"
+    [[ "$tag" =~ ^[A-Za-z0-9._-]+$ ]] || rcan_die "invalid tag '$tag'"
+    root="$(rcan_compat_proton_root)"
+    [[ -d "$root/$tag" ]] || rcan_die "Proton-GE '$tag' is not installed"
+    rm -rf -- "$root/$tag"
+    rcan_log "Proton-GE '$tag' removed"
+}
+
+cmd_store_state() {
+    case "${1:-}" in
+        steam)          rcan_compat_steam_state ;;
+        heroic)         rcan_compat_heroic_state ;;
+        chromium-xcloud)
+            if [[ -x /usr/bin/chromium ]]; then printf 'installed (/usr/bin/chromium)\n'; else printf 'not installed\n'; fi
+            ;;
+        *) die_usage "store-state needs steam | heroic | chromium-xcloud" ;;
+    esac
+}
+
+# Heroic has no package in the official Arch repositories and needs no root
+# through Flatpak: the Flathub remote is GPG-checked, and the app lives in the
+# player's home directory.
+cmd_store_install() {
+    local id="${1:-}"
+    case "$id" in
+        heroic)
+            rcan_have flatpak || rcan_die "flatpak is not installed"
+            if ! flatpak remote-list --user 2>/dev/null | grep -q '^flathub'; then
+                # flatpak fetches flathub.flatpakrepo over TLS and imports the
+                # repository GPG key from it; the key is never copied by hand.
+                flatpak remote-add --if-not-exists --user flathub \
+                    https://flathub.org/repo/flathub.flatpakrepo || rcan_die "cannot add the Flathub remote"
+            fi
+            rcan_log "installing com.heroicgameslauncher.hgl from Flathub"
+            flatpak install -y --user flathub com.heroicgameslauncher.hgl || rcan_die "Flatpak install failed"
+            rcan_log "Heroic installed; start it from the Hub (Epic Games / GOG)"
+            ;;
+        *)
+            rcan_die "store '$id' is not installable from the Hub (steam and chromium come from the ISO)"
+            ;;
+    esac
+}
+
+main() {
+    local command="${1:-}"
+    (( $# > 0 )) && shift || true
+
+    case "$command" in
+        list)           cmd_list "$@" ;;
+        versions)       cmd_versions ;;
+        check)          cmd_check ;;
+        create)         cmd_create "$@" ;;
+        remove)         cmd_remove "$@" ;;
+        backup)         cmd_backup "$@" ;;
+        restore)        cmd_restore "$@" ;;
+        args)           cmd_args "$@" ;;
+        run)            cmd_run "$@" ;;
+        proton-install) cmd_proton_install "$@" ;;
+        proton-remove)  cmd_proton_remove "$@" ;;
+        store-state)    cmd_store_state "$@" ;;
+        store-install)  cmd_store_install "$@" ;;
+        ""|-h|--help)   usage; exit 0 ;;
+        *)              die_usage "unknown command: $command" ;;
+    esac
+}
+
+main "$@"

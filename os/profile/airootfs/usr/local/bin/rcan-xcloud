@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# RCAN Games OS - Xbox Cloud Gaming kiosk (Module 4)
+#
+# Microsoft ships the Xbox app only for Windows and Android. On Linux the
+# supported path is the browser client at xbox.com/play, which runs the same
+# streaming service and supports the Gamepad API.
+#
+# This launcher starts Chromium with:
+#   * a profile directory of its own, so cookies never mix with the Hub
+#   * kiosk/fullscreen mode, no tabs, no address bar
+#   * Wayland output inside the gamescope session
+#   * the bubblewrap sandbox, because the page is untrusted web content
+#
+# Notes for the player (also shown in the Hub):
+#   * Xbox Cloud Gaming needs an Xbox Game Pass Ultimate subscription.
+#   * The service is not offered in every country. An unsupported region shows
+#     a "not available" page from Microsoft, which this launcher cannot change.
+
+set -euo pipefail
+
+export RCAN_LOG_TAG="rcan-xcloud"
+
+# shellcheck source=/usr/local/lib/rcan/common.sh
+. /usr/local/lib/rcan/common.sh
+
+URL="${RCAN_XCLOUD_URL:-https://www.xbox.com/play}"
+BROWSER="/usr/bin/chromium"
+
+if [[ ! -x "$BROWSER" ]]; then
+    rcan_err "chromium is not installed; Xbox Cloud Gaming needs it"
+    exit 1
+fi
+
+DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}"
+PROFILE_DIR="${RCAN_XCLOUD_PROFILE:-$DATA_DIR/rcan/xcloud-profile}"
+mkdir -p "$PROFILE_DIR" || rcan_die "cannot create $PROFILE_DIR"
+
+flags=(
+    "--app=$URL"
+    "--kiosk"
+    "--start-fullscreen"
+    "--user-data-dir=$PROFILE_DIR"
+    "--no-first-run"
+    "--no-default-browser-check"
+    "--disable-session-crashed-bubble"
+    "--disable-features=Translate,MediaRouter"
+    "--password-store=basic"
+    "--enable-features=UseOzonePlatform"
+    "--ozone-platform=wayland"
+    "--enable-gpu-rasterization"
+    "--enable-zero-copy"
+    "--autoplay-policy=no-user-gesture-required"
+    "--touch-events=disabled"
+)
+
+rcan_log "starting Xbox Cloud Gaming kiosk: $URL"
+if [[ -x /usr/local/bin/rcan-sandbox && "${RCAN_NO_SANDBOX:-0}" != "1" ]]; then
+    exec /usr/local/bin/rcan-sandbox --profile xcloud -- "$BROWSER" "${flags[@]}"
+fi
+
+rcan_warn "rcan-sandbox is missing; starting Chromium without the extra sandbox"
+exec "$BROWSER" "${flags[@]}"

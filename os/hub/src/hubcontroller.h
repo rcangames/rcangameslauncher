@@ -62,8 +62,10 @@ private:
         QString id;       // allow-list id
         QString title;
         QString subtitle;
-        QString glyph;    // two letter monogram used when there is no artwork
-        QString kind;     // "store" or "cloud"
+        QString glyph;      // two letter monogram used when there is no artwork
+        QString kind;       // "store" or "cloud"
+        QString brandColor; // platform accent, shown even without a logo file
+        QString logoFile;   // optional SVG in /usr/local/share/rcan/logos
     };
 
     static QList<StoreDescriptor> descriptors();
