@@ -11,32 +11,12 @@ Item {
     property string filter: "all"   // all | installed | missing | recent | favorites | updates
     property string provider: "all" // all | steam | epic | gog | xbox
 
-    readonly property var providers: [
-        { "id": "steam", "title": "Steam", "connected": true },
-        { "id": "epic", "title": "Epic Games", "connected": false },
-        { "id": "gog", "title": "GOG", "connected": false },
-        { "id": "xbox", "title": "Xbox", "connected": false }
-    ]
+    readonly property var providers: unified ? unified.providers : []
 
-    // Build a unified list from the providers that are actually connected.
+    // Build a unified list from the connected providers (via unified backend).
     readonly property var games: {
-        let out = []
-        if (provider === "all" || provider === "steam") {
-            const list = hub.steamGames
-            for (let i = 0; i < list.length; ++i) {
-                out.push({
-                    "title": list[i].title,
-                    "appId": list[i].appId,
-                    "provider": "steam",
-                    "installed": true,
-                    "recent": false,
-                    "favorite": false,
-                    "update": false
-                })
-            }
-        }
-        // Epic/GOG/Xbox entries are only added when a real integration reports them.
-        return out
+        if (unified) return unified.games
+        return []
     }
 
     readonly property var visibleGames: {
@@ -108,8 +88,12 @@ Item {
 
                         MouseArea {
                             anchors.fill: parent
-                            enabled: modelData.connected
-                            onClicked: screen.provider = modelData.id
+                            onClicked: {
+                                if (modelData.connected)
+                                    screen.provider = modelData.id
+                                else if (unified)
+                                    unified.connectProvider(modelData.id)
+                            }
                         }
                     }
                 }

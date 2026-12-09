@@ -40,6 +40,7 @@ add_executable(rcan-hub
     src/networkcontroller.cpp
     src/settingscontroller.cpp
     src/compatcontroller.cpp
+    src/unifiedgamingcontroller.cpp
     src/systeminfo.cpp
     src/gamepadrouter.cpp
 )
