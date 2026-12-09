@@ -34,29 +34,29 @@ constexpr const char *kHelperInterface = "org.rcangames.Helper1";
 QString nmStateText(uint state)
 {
     switch (state) {
-    case 0: return QStringLiteral("unknown");
-    case 10: return QStringLiteral("asleep");
-    case 20: return QStringLiteral("disconnected");
-    case 30: return QStringLiteral("disconnecting");
-    case 40: return QStringLiteral("connecting");
-    case 50: return QStringLiteral("connected (local)");
-    case 60: return QStringLiteral("site network");
-    case 70: return QStringLiteral("connected");
-    case 80: return QStringLiteral("deactivating");
-    case 90: return QStringLiteral("failed");
-    default: return QStringLiteral("state %1").arg(state);
+    case 0: return QStringLiteral("bilinmiyor");
+    case 10: return QStringLiteral("uykuda");
+    case 20: return QStringLiteral("bağlı değil");
+    case 30: return QStringLiteral("bağlantı kesiliyor");
+    case 40: return QStringLiteral("bağlanıyor");
+    case 50: return QStringLiteral("bağlı (yerel)");
+    case 60: return QStringLiteral("yerel ağ");
+    case 70: return QStringLiteral("bağlı");
+    case 80: return QStringLiteral("devre dışı bırakılıyor");
+    case 90: return QStringLiteral("başarısız");
+    default: return QStringLiteral("durum %1").arg(state);
     }
 }
 
 QString nmConnectivityText(uint connectivity)
 {
     switch (connectivity) {
-    case 0: return QStringLiteral("offline");
-    case 1: return QStringLiteral("no internet");
-    case 2: return QStringLiteral("limited");
-    case 3: return QStringLiteral("portal");
-    case 4: return QStringLiteral("online");
-    default: return QStringLiteral("unknown");
+    case 0: return QStringLiteral("çevrimdışı");
+    case 1: return QStringLiteral("internet yok");
+    case 2: return QStringLiteral("kısıtlı");
+    case 3: return QStringLiteral("giriş portalı");
+    case 4: return QStringLiteral("çevrimiçi");
+    default: return QStringLiteral("bilinmiyor");
     }
 }
 
@@ -136,7 +136,7 @@ void NetworkController::loadState()
     const QDBusConnection bus = QDBusConnection::systemBus();
     if (!bus.isConnected()) {
         m_available = false;
-        m_stateText = QStringLiteral("system bus unavailable");
+        m_stateText = QStringLiteral("sistem veri yolu kullanılamıyor");
         emit stateChanged();
         return;
     }
@@ -145,8 +145,8 @@ void NetworkController::loadState()
                            QLatin1String(kNmInterface), bus);
     if (!manager.isValid()) {
         m_available = false;
-        m_stateText = QStringLiteral("NetworkManager is not running");
-        m_connectivityText = QStringLiteral("unknown");
+        m_stateText = QStringLiteral("NetworkManager çalışmıyor");
+        m_connectivityText = QStringLiteral("bilinmiyor");
         emit stateChanged();
         return;
     }
@@ -257,17 +257,17 @@ void NetworkController::scan()
     QDBusInterface wireless(QLatin1String(kNmService), m_cachedWifiPath,
                             QLatin1String(kNmWirelessInterface), bus);
     if (!wireless.isValid()) {
-        setError(QStringLiteral("Wi-Fi device is not reachable"));
+        setError(QStringLiteral("Wi-Fi aygıtına ulaşılamıyor"));
         return;
     }
 
     setError(QString());
-    setMessage(QStringLiteral("Scanning for networks…"));
+    setMessage(QStringLiteral("Ağlar aranıyor…"));
 
     // a{sv} with no options; NM scans asynchronously and updates the AP list.
     QDBusMessage reply = wireless.call(QStringLiteral("RequestScan"), QVariantMap());
     if (reply.type() == QDBusMessage::ErrorMessage) {
-        setError(QStringLiteral("Scan failed: %1").arg(reply.errorMessage()));
+        setError(QStringLiteral("Arama başarısız: %1").arg(reply.errorMessage()));
         return;
     }
 
@@ -280,7 +280,7 @@ void NetworkController::setWifiEnabled(bool enabled)
     QDBusInterface properties(QLatin1String(kNmService), QLatin1String(kNmPath),
                               QLatin1String(kPropsInterface), bus);
     if (!properties.isValid()) {
-        setError(QStringLiteral("NetworkManager is not reachable"));
+        setError(QStringLiteral("NetworkManager'a ulaşılamıyor"));
         return;
     }
 
@@ -292,18 +292,18 @@ void NetworkController::setWifiEnabled(bool enabled)
         QVariant::fromValue(QDBusVariant(enabled)));
 
     if (reply.type() == QDBusMessage::ErrorMessage) {
-        setError(QStringLiteral("Could not change Wi-Fi state: %1").arg(reply.errorMessage()));
+        setError(QStringLiteral("Wi-Fi durumu değiştirilemedi: %1").arg(reply.errorMessage()));
         return;
     }
 
-    setMessage(enabled ? QStringLiteral("Wi-Fi enabled") : QStringLiteral("Wi-Fi disabled"));
+    setMessage(enabled ? QStringLiteral("Wi-Fi açıldı") : QStringLiteral("Wi-Fi kapatıldı"));
     QTimer::singleShot(800, this, &NetworkController::refresh);
 }
 
 void NetworkController::connectTo(const QString &ssid, const QString &passphrase)
 {
     if (ssid.isEmpty()) {
-        setError(QStringLiteral("No network selected"));
+        setError(QStringLiteral("Ağ seçilmedi"));
         return;
     }
 
@@ -313,13 +313,13 @@ void NetworkController::connectTo(const QString &ssid, const QString &passphrase
     QDBusInterface helper(QLatin1String(kHelperService), QLatin1String(kHelperPath),
                           QLatin1String(kHelperInterface), bus);
     if (!helper.isValid()) {
-        setError(QStringLiteral("rcan-helper is not running; cannot join a new network"));
+        setError(QStringLiteral("rcan-helper çalışmıyor; yeni bir ağa bağlanılamıyor"));
         return;
     }
 
     setError(QString());
     setBusy(true);
-    setMessage(QStringLiteral("Connecting to %1…").arg(ssid));
+    setMessage(QStringLiteral("%1 ağına bağlanılıyor…").arg(ssid));
 
     QDBusPendingCall call = helper.asyncCall(QStringLiteral("WifiConnect"), ssid, passphrase);
     auto *watcher = new QDBusPendingCallWatcher(call, this);
@@ -330,7 +330,7 @@ void NetworkController::connectTo(const QString &ssid, const QString &passphrase
                 setBusy(false);
 
                 if (reply.isError()) {
-                    setError(QStringLiteral("Connect failed: %1").arg(reply.error().message()));
+                    setError(QStringLiteral("Bağlantı başarısız: %1").arg(reply.error().message()));
                     return;
                 }
 
@@ -340,7 +340,7 @@ void NetworkController::connectTo(const QString &ssid, const QString &passphrase
                     return;
                 }
 
-                setMessage(QStringLiteral("Connected to %1").arg(ssid));
+                setMessage(QStringLiteral("%1 ağına bağlandı").arg(ssid));
                 QTimer::singleShot(1200, this, &NetworkController::refresh);
             });
 }

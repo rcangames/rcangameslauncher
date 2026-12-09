@@ -60,7 +60,7 @@ void SettingsController::reload()
 {
     QFile file(QString::fromLatin1(kSessionConf));
     if (!file.open(QIODevice::ReadOnly)) {
-        setError(QStringLiteral("Cannot read %1").arg(QString::fromLatin1(kSessionConf)));
+        setError(QStringLiteral("%1 okunamadı").arg(QString::fromLatin1(kSessionConf)));
         return;
     }
 
@@ -99,12 +99,12 @@ void SettingsController::apply(int width, int height, int refresh, bool adaptive
     const QList<QPair<int, int>> resolutions = {
         {0, 0}, {1280, 720}, {1920, 1080}, {2560, 1440}, {3840, 2160}};
     if (!resolutions.contains({width, height})) {
-        setError(QStringLiteral("Unsupported resolution %1x%2").arg(width).arg(height));
+        setError(QStringLiteral("Desteklenmeyen çözünürlük: %1x%2").arg(width).arg(height));
         return;
     }
 
     if (!QList<int>{0, 60, 120, 144, 165, 240}.contains(refresh)) {
-        setError(QStringLiteral("Unsupported refresh rate %1 Hz").arg(refresh));
+        setError(QStringLiteral("Desteklenmeyen yenileme hızı: %1 Hz").arg(refresh));
         return;
     }
 
@@ -112,7 +112,7 @@ void SettingsController::apply(int width, int height, int refresh, bool adaptive
                                     QStringLiteral("integer"), QStringLiteral("stretch"),
                                     QStringLiteral("none")};
     if (!scalers.contains(scaler)) {
-        setError(QStringLiteral("Unsupported scaler '%1'").arg(scaler));
+        setError(QStringLiteral("Desteklenmeyen ölçekleyici: '%1'").arg(scaler));
         return;
     }
 
@@ -120,7 +120,7 @@ void SettingsController::apply(int width, int height, int refresh, bool adaptive
     QDBusInterface helper(QLatin1String(kHelperService), QLatin1String(kHelperPath),
                           QLatin1String(kHelperInterface), bus);
     if (!helper.isValid()) {
-        setError(QStringLiteral("rcan-helper is not running; settings cannot be saved"));
+        setError(QStringLiteral("rcan-helper çalışmıyor; ayarlar kaydedilemiyor"));
         return;
     }
 
@@ -134,7 +134,7 @@ void SettingsController::apply(int width, int height, int refresh, bool adaptive
 
     setError(QString());
     setBusy(true);
-    setMessage(QStringLiteral("Saving…"));
+    setMessage(QStringLiteral("Kaydediliyor…"));
 
     QDBusPendingCall call = helper.asyncCall(QStringLiteral("SetSessionConfig"), config);
     auto *watcher = new QDBusPendingCallWatcher(call, this);
@@ -145,19 +145,19 @@ void SettingsController::apply(int width, int height, int refresh, bool adaptive
                 setBusy(false);
 
                 if (reply.isError()) {
-                    setError(QStringLiteral("Could not save settings: %1")
+                    setError(QStringLiteral("Ayarlar kaydedilemedi: %1")
                                  .arg(reply.error().message()));
                     return;
                 }
                 if (!reply.value()) {
-                    setError(QStringLiteral("rcan-helper rejected the settings"));
+                    setError(QStringLiteral("rcan-helper ayarları reddetti"));
                     return;
                 }
 
                 reload();
                 m_restartRequired = true;
                 emit restartRequiredChanged();
-                setMessage(QStringLiteral("Saved. Restart the session to apply."));
+                setMessage(QStringLiteral("Kaydedildi. Uygulamak için oturumu yeniden başlatın."));
             });
 }
 
@@ -167,12 +167,12 @@ void SettingsController::restartSession()
     QDBusInterface helper(QLatin1String(kHelperService), QLatin1String(kHelperPath),
                           QLatin1String(kHelperInterface), bus);
     if (!helper.isValid()) {
-        setError(QStringLiteral("rcan-helper is not running; cannot restart the session"));
+        setError(QStringLiteral("rcan-helper çalışmıyor; oturum yeniden başlatılamıyor"));
         return;
     }
 
     setError(QString());
-    setMessage(QStringLiteral("Restarting the session…"));
+    setMessage(QStringLiteral("Oturum yeniden başlatılıyor…"));
 
     QDBusPendingCall call = helper.asyncCall(QStringLiteral("RestartSession"));
     auto *watcher = new QDBusPendingCallWatcher(call, this);
@@ -182,9 +182,9 @@ void SettingsController::restartSession()
                 watcher->deleteLater();
 
                 if (reply.isError() || !reply.value()) {
-                    setError(QStringLiteral("Could not restart the session"));
+                    setError(QStringLiteral("Oturum yeniden başlatılamadı"));
                     return;
                 }
-                setMessage(QStringLiteral("Session restart requested"));
+                setMessage(QStringLiteral("Oturum yeniden başlatma istendi"));
             });
 }

@@ -83,12 +83,12 @@ bool HelperService::validateConfig(const QVariantMap &config, QString *error) co
         || (width == 3840 && height == 2160);
 
     if (!resolutionOk) {
-        *error = QStringLiteral("unsupported resolution %1x%2").arg(width).arg(height);
+        *error = QStringLiteral("desteklenmeyen çözünürlük: %1x%2").arg(width).arg(height);
         return false;
     }
 
     if (!isOneOf(refresh, {0, 60, 120, 144, 165, 240})) {
-        *error = QStringLiteral("unsupported refresh rate %1").arg(refresh);
+        *error = QStringLiteral("desteklenmeyen yenileme hızı: %1").arg(refresh);
         return false;
     }
 
@@ -96,13 +96,13 @@ bool HelperService::validateConfig(const QVariantMap &config, QString *error) co
         QStringLiteral("fsr"), QStringLiteral("nis"), QStringLiteral("integer"),
         QStringLiteral("stretch"), QStringLiteral("none")};
     if (!scalers.contains(scaler)) {
-        *error = QStringLiteral("unsupported scaler '%1'").arg(scaler);
+        *error = QStringLiteral("desteklenmeyen ölçekleyici: '%1'").arg(scaler);
         return false;
     }
 
     if (!config.contains(QStringLiteral("adaptiveSync"))
         || !config.contains(QStringLiteral("hdr"))) {
-        *error = QStringLiteral("adaptiveSync and hdr are required");
+        *error = QStringLiteral("adaptiveSync ve hdr alanları zorunlu");
         return false;
     }
 
@@ -201,13 +201,13 @@ bool HelperService::SetSessionConfig(const QVariantMap &config)
     QSaveFile file(QString::fromLatin1(kSessionConf));
     if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
         sendErrorReply(QDBusError::Failed,
-                       QStringLiteral("cannot open %1 for writing").arg(QString::fromLatin1(kSessionConf)));
+                       QStringLiteral("%1 yazmak için açılamadı").arg(QString::fromLatin1(kSessionConf)));
         return false;
     }
 
     const QByteArray payload = renderConfig(config).toUtf8();
     if (file.write(payload) != payload.size() || !file.commit()) {
-        sendErrorReply(QDBusError::Failed, QStringLiteral("cannot write session configuration"));
+        sendErrorReply(QDBusError::Failed, QStringLiteral("oturum yapılandırması yazılamadı"));
         return false;
     }
 
@@ -227,30 +227,30 @@ bool HelperService::SetSessionConfig(const QVariantMap &config)
 QString HelperService::WifiConnect(const QString &ssid, const QString &passphrase)
 {
     if (!authorize())
-        return QStringLiteral("permission denied");
+        return QStringLiteral("izin yok");
 
     // Validation happens before anything is handed to a process. nmcli is
     // started with an argument vector, never through a shell, so quotes and
     // semicolons in an SSID cannot become commands.
     if (ssid.isEmpty() || ssid.toUtf8().size() > 32)
-        return QStringLiteral("invalid network name");
+        return QStringLiteral("geçersiz ağ adı");
 
     for (const QChar character : ssid) {
         if (character.unicode() < 0x20 || character == QLatin1Char('"'))
-            return QStringLiteral("invalid character in network name");
+            return QStringLiteral("ağ adında geçersiz karakter");
     }
 
     if (!passphrase.isEmpty()) {
         if (passphrase.size() < 8 || passphrase.size() > 63)
-            return QStringLiteral("passphrase must be 8-63 characters");
+            return QStringLiteral("şifre 8-63 karakter olmalı");
         for (const QChar character : passphrase) {
             if (character.unicode() < 0x20)
-                return QStringLiteral("invalid character in passphrase");
+                return QStringLiteral("şifrede geçersiz karakter");
         }
     }
 
     if (!QFileInfo::exists(QLatin1String(kNmcli)))
-        return QStringLiteral("nmcli is not installed");
+        return QStringLiteral("nmcli kurulu değil");
 
     QStringList arguments = {QStringLiteral("--wait"), QStringLiteral("45"),
                              QStringLiteral("device"), QStringLiteral("wifi"),
@@ -262,17 +262,17 @@ QString HelperService::WifiConnect(const QString &ssid, const QString &passphras
     process.start(QLatin1String(kNmcli), arguments);
 
     if (!process.waitForStarted(5000))
-        return QStringLiteral("could not start nmcli");
+        return QStringLiteral("nmcli başlatılamadı");
 
     if (!process.waitForFinished(60000)) {
         process.kill();
         process.waitForFinished(2000);
-        return QStringLiteral("timed out while connecting");
+        return QStringLiteral("bağlanırken zaman aşımı");
     }
 
     if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
         const QString output = trimmedOutput(process.readAllStandardError() + process.readAllStandardOutput());
-        return output.isEmpty() ? QStringLiteral("connection failed") : output;
+        return output.isEmpty() ? QStringLiteral("bağlantı başarısız") : output;
     }
 
     qInfo("rcan-helper: connected to '%s'", qPrintable(ssid));
@@ -288,20 +288,20 @@ bool HelperService::RestartSession()
         return false;
 
     if (!QFileInfo::exists(QLatin1String(kSystemctl))) {
-        sendErrorReply(QDBusError::Failed, QStringLiteral("systemctl is not available"));
+        sendErrorReply(QDBusError::Failed, QStringLiteral("systemctl kullanılamıyor"));
         return false;
     }
 
     QProcess process;
     process.start(QLatin1String(kSystemctl), {QStringLiteral("restart"), QStringLiteral("greetd.service")});
     if (!process.waitForStarted(5000)) {
-        sendErrorReply(QDBusError::Failed, QStringLiteral("could not start systemctl"));
+        sendErrorReply(QDBusError::Failed, QStringLiteral("systemctl başlatılamadı"));
         return false;
     }
     if (!process.waitForFinished(30000)) {
         process.kill();
         process.waitForFinished(2000);
-        sendErrorReply(QDBusError::Failed, QStringLiteral("systemctl restart timed out"));
+        sendErrorReply(QDBusError::Failed, QStringLiteral("systemctl restart zaman aşımı"));
         return false;
     }
     if (process.exitCode() != 0) {

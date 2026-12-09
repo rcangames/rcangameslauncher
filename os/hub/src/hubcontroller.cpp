@@ -57,15 +57,15 @@ QList<HubController::StoreDescriptor> HubController::descriptors()
     // /usr/local/share/rcan/allowed-programs.conf or the card is disabled.
     return {
         {QStringLiteral("steam"), QStringLiteral("Steam"),
-         QStringLiteral("Linux + Proton library"), QStringLiteral("ST"), QStringLiteral("store")},
+         QStringLiteral("Linux + Proton kütüphanesi"), QStringLiteral("ST"), QStringLiteral("store")},
         {QStringLiteral("steam-bigpicture"), QStringLiteral("Steam Big Picture"),
-         QStringLiteral("Controller-first Steam"), QStringLiteral("BP"), QStringLiteral("store")},
+         QStringLiteral("Kontrolcüye uygun Steam"), QStringLiteral("BP"), QStringLiteral("store")},
         {QStringLiteral("heroic"), QStringLiteral("Epic Games"),
-         QStringLiteral("Heroic launcher"), QStringLiteral("EP"), QStringLiteral("store")},
+         QStringLiteral("Heroic başlatıcı"), QStringLiteral("EP"), QStringLiteral("store")},
         {QStringLiteral("heroic"), QStringLiteral("GOG"),
-         QStringLiteral("GOG library through Heroic"), QStringLiteral("GO"), QStringLiteral("store")},
+         QStringLiteral("Heroic üzerinden GOG kütüphanesi"), QStringLiteral("GO"), QStringLiteral("store")},
         {QStringLiteral("chromium-xcloud"), QStringLiteral("Xbox Cloud"),
-         QStringLiteral("xCloud in a kiosk window"), QStringLiteral("XB"), QStringLiteral("cloud")},
+         QStringLiteral("Kiosk penceresinde xCloud"), QStringLiteral("XB"), QStringLiteral("cloud")},
     };
 }
 
@@ -118,8 +118,8 @@ void HubController::checkAvailability()
     emit storesChanged();
 
     if (!QFile::exists(QLatin1String(kLauncher))) {
-        setError(QStringLiteral("rcan-launch is missing; the session is not "
-                                "provisioned correctly"));
+        setError(QStringLiteral("rcan-launch bulunamadı; oturum doğru "
+                                "kurulmamış"));
         return;
     }
 
@@ -344,7 +344,7 @@ void HubController::launchStore(const QString &storeId)
         const QVariantMap entry = value.toMap();
         if (entry.value(QStringLiteral("id")).toString() == storeId) {
             if (!entry.value(QStringLiteral("available")).toBool()) {
-                setError(QStringLiteral("%1 is not installed on this build")
+                setError(QStringLiteral("%1 bu yapıda kurulu değil")
                              .arg(entry.value(QStringLiteral("title")).toString()));
                 return;
             }
@@ -362,11 +362,11 @@ void HubController::launchSteamApp(const QString &appId)
     if (m_child)
         return;
     if (appId.isEmpty() || !appId.toLongLong()) {
-        setError(QStringLiteral("Invalid Steam app id"));
+        setError(QStringLiteral("Geçersiz Steam uygulama kimliği"));
         return;
     }
 
-    QString title = QStringLiteral("Steam app %1").arg(appId);
+    QString title = QStringLiteral("Steam uygulaması %1").arg(appId);
     for (const auto &value : std::as_const(m_steamGames)) {
         const QVariantMap game = value.toMap();
         if (game.value(QStringLiteral("appId")).toString() == appId)
@@ -393,7 +393,7 @@ void HubController::startChild(const QStringList &arguments, const QString &labe
 {
     setError(QString());
     setBusy(true);
-    setStatus(QStringLiteral("Starting %1…").arg(label));
+    setStatus(QStringLiteral("%1 başlatılıyor…").arg(label));
     m_activeStore = label;
     emit activeStoreChanged();
 
@@ -404,7 +404,7 @@ void HubController::startChild(const QStringList &arguments, const QString &labe
 
     connect(m_child, &QProcess::errorOccurred, this, [this, label](QProcess::ProcessError error) {
         if (error == QProcess::FailedToStart) {
-            setError(QStringLiteral("%1 could not be started (launcher missing?)").arg(label));
+            setError(QStringLiteral("%1 başlatılamadı (başlatıcı eksik olabilir)").arg(label));
         }
     });
 
@@ -420,22 +420,22 @@ void HubController::startChild(const QStringList &arguments, const QString &labe
                 emit childRunningChanged();
 
                 if (status == QProcess::CrashExit) {
-                    setError(QStringLiteral("%1 crashed").arg(label));
+                    setError(QStringLiteral("%1 çöktü").arg(label));
                 } else if (exitCode != 0) {
                     setError(output.isEmpty()
-                                 ? QStringLiteral("%1 exited with code %2").arg(label).arg(exitCode)
-                                 : QStringLiteral("%1 exited with code %2: %3")
+                                 ? QStringLiteral("%1, %2 koduyla kapandı").arg(label).arg(exitCode)
+                                 : QStringLiteral("%1, %2 koduyla kapandı: %3")
                                        .arg(label)
                                        .arg(exitCode)
                                        .arg(output.left(400)));
                 } else {
-                    setStatus(QStringLiteral("%1 closed").arg(label));
+                    setStatus(QStringLiteral("%1 kapandı").arg(label));
                 }
             });
 
     connect(m_child, &QProcess::started, this, [this]() {
         setBusy(false);
-        setStatus(QStringLiteral("%1 is running").arg(m_activeStore));
+        setStatus(QStringLiteral("%1 çalışıyor").arg(m_activeStore));
         emit childRunningChanged();
     });
 

@@ -31,14 +31,14 @@ void PowerController::refreshCapabilities()
     const QDBusConnection bus = QDBusConnection::systemBus();
 
     if (!bus.isConnected()) {
-        setError(QStringLiteral("System bus is not available"));
+        setError(QStringLiteral("Sistem veri yolu kullanılamıyor"));
         return;
     }
 
     QDBusInterface manager(QLatin1String(kService), QLatin1String(kPath),
                            QLatin1String(kInterface), bus);
     if (!manager.isValid()) {
-        setError(QStringLiteral("logind is not reachable: %1").arg(manager.lastError().message()));
+        setError(QStringLiteral("logind'e ulaşılamıyor: %1").arg(manager.lastError().message()));
         return;
     }
 
@@ -73,14 +73,14 @@ bool PowerController::callManager(const QString &method, const QString &action)
 {
     const QDBusConnection bus = QDBusConnection::systemBus();
     if (!bus.isConnected()) {
-        setError(QStringLiteral("System bus is not available"));
+        setError(QStringLiteral("Sistem veri yolu kullanılamıyor"));
         return false;
     }
 
     QDBusInterface manager(QLatin1String(kService), QLatin1String(kPath),
                            QLatin1String(kInterface), bus);
     if (!manager.isValid()) {
-        setError(QStringLiteral("logind is not reachable: %1").arg(manager.lastError().message()));
+        setError(QStringLiteral("logind'e ulaşılamıyor: %1").arg(manager.lastError().message()));
         return false;
     }
 
@@ -90,7 +90,7 @@ bool PowerController::callManager(const QString &method, const QString &action)
     // what the polkit YES rule for the player intends.
     const QDBusMessage reply = manager.call(method, false);
     if (reply.type() == QDBusMessage::ErrorMessage) {
-        setError(QStringLiteral("%1 failed: %2").arg(method, reply.errorMessage()));
+        setError(QStringLiteral("İşlem başarısız (%1): %2").arg(method, reply.errorMessage()));
         return false;
     }
 

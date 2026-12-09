@@ -123,7 +123,7 @@ Item {
                     }
                     Text {
                         text: sysinfo.stats.hubVersion !== undefined
-                              ? ("Hub " + sysinfo.stats.hubVersion + " · sessions/settings Module 3")
+                              ? ("Hub " + sysinfo.stats.hubVersion + " · oturum/ayarlar Modül 3")
                               : ""
                         color: theme.textFaint
                         font.family: theme.fontFamily

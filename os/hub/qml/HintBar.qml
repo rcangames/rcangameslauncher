@@ -30,11 +30,15 @@ Item {
                 Rectangle {
                     radius: bar.theme ? bar.theme.radiusSmall : 10
                     color: bar.theme ? bar.theme.surfaceRaised : "#1b1b24"
-                    width: bar.theme ? bar.theme.px(52) : 52
+                    // Two-glyph keys ("◀ ▶") need room for both glyphs; a fixed
+                    // width clips them into one block.
+                    width: Math.max(bar.theme ? bar.theme.px(52) : 52,
+                                    keyLabel.implicitWidth + (bar.theme ? bar.theme.px(20) : 20))
                     height: bar.theme ? bar.theme.px(30) : 30
                     border.color: bar.theme ? bar.theme.divider : "#2a2a35"
 
                     Text {
+                        id: keyLabel
                         anchors.centerIn: parent
                         text: modelData.key
                         color: bar.theme ? bar.theme.text : "#f4f4f7"

@@ -6,7 +6,6 @@
 #include <QFileInfo>
 #include <QRegularExpression>
 #include <QSysInfo>
-#include <QTextStream>
 #include <QTimer>
 #include <QtMath>
 #include <QDebug>
@@ -27,9 +26,11 @@ qint64 memInfoValueKb(const QString &key)
     if (!file.open(QIODevice::ReadOnly))
         return 0;
 
-    QTextStream stream(&file);
-    while (!stream.atEnd()) {
-        const QString line = stream.readLine();
+    // /proc files report size 0, so a QTextStream over them stops at once and
+    // every value reads as zero. Read the whole file and split it instead.
+    const QStringList lines =
+        QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+    for (const QString &line : lines) {
         if (!line.startsWith(key))
             continue;
         const QStringList parts = line.split(QRegularExpression(QStringLiteral("\\s+")),
@@ -78,7 +79,7 @@ QString gpuDriver()
         if (match.hasMatch())
             return match.captured(1);
     }
-    return QStringLiteral("unknown");
+    return QStringLiteral("bilinmiyor");
 }
 
 int controllerCount()
@@ -94,7 +95,7 @@ QString readSecurityState()
 {
     QFile file(QStringLiteral("/run/rcan/security.state"));
     if (!file.open(QIODevice::ReadOnly))
-        return QStringLiteral("not available");
+        return QStringLiteral("kullanılamıyor");
 
     QString status;
     QString failures;
@@ -107,11 +108,11 @@ QString readSecurityState()
     }
 
     if (status == QLatin1String("pass"))
-        return QStringLiteral("all invariants hold");
+        return QStringLiteral("tüm kontroller geçti");
     if (status == QLatin1String("fail"))
-        return QStringLiteral("%1 invariant(s) failed")
+        return QStringLiteral("%1 kontrol başarısız")
             .arg(failures.isEmpty() ? QStringLiteral("?") : failures);
-    return QStringLiteral("unknown");
+    return QStringLiteral("bilinmiyor");
 }
 
 QString rcanVersion()
@@ -187,7 +188,7 @@ void SystemInfo::refresh()
     stats.insert(QStringLiteral("memUsedMb"), (memTotalKb - memAvailableKb) / 1024);
     stats.insert(QStringLiteral("memTotalMb"), memTotalKb / 1024);
     stats.insert(QStringLiteral("swapTotalMb"), swapTotalKb / 1024);
-    stats.insert(QStringLiteral("uptime"), QStringLiteral("%1h %2m")
+    stats.insert(QStringLiteral("uptime"), QStringLiteral("%1 sa %2 dk")
                                                .arg(int(uptimeSeconds) / 3600)
                                                .arg((int(uptimeSeconds) % 3600) / 60));
     stats.insert(QStringLiteral("temperature"), maxTemperature());
@@ -198,9 +199,9 @@ void SystemInfo::refresh()
     stats.insert(QStringLiteral("security"), readSecurityState());
     stats.insert(QStringLiteral("version"), rcanVersion());
     stats.insert(QStringLiteral("sessionType"), qEnvironmentVariable("XDG_SESSION_TYPE",
-                                                                    QStringLiteral("unknown")));
+                                                                    QStringLiteral("bilinmiyor")));
     stats.insert(QStringLiteral("desktop"), qEnvironmentVariable("XDG_CURRENT_DESKTOP",
-                                                                 QStringLiteral("unknown")));
+                                                                 QStringLiteral("bilinmiyor")));
     stats.insert(QStringLiteral("hubVersion"), QStringLiteral(RCAN_VERSION));
 
     m_stats = stats;

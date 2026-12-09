@@ -99,7 +99,7 @@ void GamepadRouter::openFirstGamepad()
         m_pad = SDL_OpenGamepad(ids[i]);
         if (m_pad) {
             const char *name = SDL_GetGamepadName(m_pad);
-            m_name = name ? QString::fromUtf8(name) : QStringLiteral("Controller");
+            m_name = name ? QString::fromUtf8(name) : QStringLiteral("Kontrolcü");
             qInfo("rcan-hub: gamepad connected: %s", qPrintable(m_name));
             break;
         }

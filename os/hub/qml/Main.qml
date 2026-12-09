@@ -211,7 +211,7 @@ Window {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: network.connectivityText
-                    color: network.connectivityText === "online" ? theme.ok : theme.warn
+                    color: network.connectivityText === "çevrimiçi" ? theme.ok : theme.warn
                     font.family: theme.fontFamily
                     font.pixelSize: theme.smallSize
                 }

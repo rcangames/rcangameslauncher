@@ -66,8 +66,8 @@ private:
     bool m_wifiPresent = false;
     bool m_wifiEnabled = false;
     bool m_busy = false;
-    QString m_stateText = QStringLiteral("unknown");
-    QString m_connectivityText = QStringLiteral("unknown");
+    QString m_stateText = QStringLiteral("bilinmiyor");
+    QString m_connectivityText = QStringLiteral("bilinmiyor");
     QString m_primaryConnection;
     QVariantList m_networks;
     QString m_lastError;

@@ -69,10 +69,16 @@ Item {
             }
         }
 
-        GridView {
-            id: view
+        // The grid and the empty state share one box, so the empty state stays
+        // inside the screen instead of sliding under the hint bar.
+        Item {
             width: parent.width
             height: parent.height - theme.px(96) - theme.px(18)
+
+        GridView {
+            id: view
+            anchors.fill: parent
+            visible: games.count > 0
             cellWidth: Math.floor(width / 4)
             cellHeight: Math.floor(cellWidth * 0.72)
             clip: true
@@ -109,7 +115,10 @@ Item {
         // Empty state explains why there is nothing to launch; it is not a
         // disabled button.
         Text {
-            width: parent.width
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.topMargin: theme.px(8)
             visible: games.count === 0
             wrapMode: Text.WordWrap
             text: "Steam kütüphanesi okunamadı.\nSteam'i bir kez açıp giriş yaptıktan sonra oyunlar burada listelenir."
@@ -117,6 +126,7 @@ Item {
             font.family: theme.fontFamily
             font.pixelSize: theme.bodySize
             lineHeight: 1.3
+        }
         }
     }
 }
