@@ -34,8 +34,8 @@ Window {
     property bool perfOpen: false
     property string toastText: ""
     property bool toastError: false
-    readonly property var screenNames: ["Platformlar", "Oyunlarım", "Ayarlar", "Performans", "Ağ",
-                                      "Uyumluluk"]
+    readonly property var screenNames: ["Platformlar", "Oyunlarım", "Birleşik", "Ayarlar", "Performans", "Ağ",
+                                      "Uyumluluk", "Profil"]
 
     function showToast(text, isError) {
         if (!text || text.length === 0)
@@ -391,32 +391,46 @@ Window {
                 visible: window.screenIndex === 1
             }
 
-            SettingsScreen {
+            UnifiedLibraryScreen {
                 anchors.fill: parent
                 theme: theme
                 window: window
                 visible: window.screenIndex === 2
             }
 
-            PerformanceScreen {
+            SettingsScreen {
                 anchors.fill: parent
                 theme: theme
                 window: window
                 visible: window.screenIndex === 3
             }
 
-            NetworkScreen {
+            PerformanceScreen {
                 anchors.fill: parent
                 theme: theme
                 window: window
                 visible: window.screenIndex === 4
             }
 
-            CompatibilityScreen {
+            NetworkScreen {
                 anchors.fill: parent
                 theme: theme
                 window: window
                 visible: window.screenIndex === 5
+            }
+
+            CompatibilityScreen {
+                anchors.fill: parent
+                theme: theme
+                window: window
+                visible: window.screenIndex === 6
+            }
+
+            ProfileScreen {
+                anchors.fill: parent
+                theme: theme
+                window: window
+                visible: window.screenIndex === 7
             }
 
             // Busy indicator while rcan-launch prepares a store.
