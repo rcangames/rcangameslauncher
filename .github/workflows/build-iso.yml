@@ -54,9 +54,9 @@ jobs:
             ./os/scripts/validate-profile.sh
             ./os/scripts/build-hub.sh
             if [ "${{ github.event.inputs.keep_work }}" = "true" ]; then
-              sudo ./os/scripts/build-iso.sh --keep --out ./out
+              ./os/scripts/build-iso.sh --keep --out ./out
             else
-              sudo ./os/scripts/build-iso.sh --out ./out
+              ./os/scripts/build-iso.sh --out ./out
             fi
             iso=$(ls -1 ./out/rcan-games-os-*.iso | head -n1)
             test -n "$iso"
