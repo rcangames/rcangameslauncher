@@ -132,8 +132,10 @@ Item {
     MouseArea {
         anchors.fill: parent
         hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
+        cursorShape: card.available ? Qt.PointingHandCursor : Qt.ForbiddenCursor
         onClicked: {
+            if (!card.available)
+                return
             card.focused = true
             card.activated()
         }
