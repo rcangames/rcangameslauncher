@@ -52,15 +52,15 @@ jobs:
             shellcheck cdrtools squashfs-tools rsync parted \
             dosfstools btrfs-progs e2fsprogs efibootmgr systemd
 
-      - name: Validate profile
-        run: |
-          set -e
-          ./os/scripts/validate-profile.sh
-
       - name: Build Hub
         run: |
           set -e
           ./os/scripts/build-hub.sh
+
+      - name: Validate profile
+        run: |
+          set -e
+          ./os/scripts/validate-profile.sh
 
       - name: Build ISO
         run: |
