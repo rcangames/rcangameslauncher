@@ -11,7 +11,6 @@
 #include <QFile>
 #include <QSet>
 #include <QUrl>
-#include <QUrlQuery>
 
 UnifiedGamingController::UnifiedGamingController(HubController *hub, QObject *parent)
     : QObject(parent), m_hub(hub), m_settings(QStringLiteral("RCAN"), QStringLiteral("UnifiedGaming"))
@@ -241,17 +240,14 @@ void UnifiedGamingController::launchGame(const QString &provider, const QString 
             return;
         }
 
-        // Heroic's registered URI handler accepts appName + runner. Keep the
-        // URI fixed to heroic:// and let QUrlQuery encode the game identifier.
-        QUrl uri(QStringLiteral("heroic://launch"));
-        QUrlQuery query;
-        query.addQueryItem(QStringLiteral("appName"), gameId);
-        query.addQueryItem(QStringLiteral("runner"),
-                           provider == QStringLiteral("epic")
-                               ? QStringLiteral("legendary")
-                               : QStringLiteral("gog"));
-        uri.setQuery(query);
-
+        // Heroic's protocol handler expects heroic://launch/<app_name>.
+        // It resolves the runner itself (Legendary, GOG or sideload) from
+        // the registered game metadata. Encode the path so IDs cannot alter
+        // the protocol command or add extra path segments.
+        QUrl uri;
+        uri.setScheme(QStringLiteral("heroic"));
+        uri.setHost(QStringLiteral("launch"));
+        uri.setPath(QLatin1Char('/') + gameId);
         const QString encodedUri = uri.toString(QUrl::FullyEncoded);
         if (!QProcess::startDetached(QStringLiteral("/usr/local/bin/rcan-launch"),
                                      {QStringLiteral("heroic"), QStringLiteral("--no-gui"), encodedUri})) {
