@@ -33,7 +33,29 @@ Item {
         }
         border.width: card.focused ? Math.round(3 * (card.theme ? card.theme.u : 1)) : 1
         border.color: card.focused ? card.accent : (card.theme ? card.theme.divider : "#2a2a35")
-        opacity: card.available ? 1.0 : 0.45
+        opacity: card.available ? 1.0 : 0.55
+        clip: true
+
+        Rectangle {
+            width: card.theme ? card.theme.px(5) : 5
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            color: card.accent
+            opacity: card.focused ? 1.0 : 0.55
+        }
+
+        Rectangle {
+            width: card.theme ? card.theme.px(180) : 180
+            height: width
+            radius: width / 2
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.rightMargin: -(width * 0.42)
+            anchors.topMargin: -(height * 0.48)
+            color: card.accent
+            opacity: card.focused ? 0.12 : 0.06
+        }
 
         Behavior on scale {
             NumberAnimation { duration: 180; easing.type: Easing.OutBack }
