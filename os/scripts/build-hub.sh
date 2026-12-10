@@ -103,6 +103,11 @@ done
 [[ -f "${STAGE_DIR}/usr/local/share/rcan/hub/Main.qml" ]] \
     || die "build did not install the QML files"
 
+for logo in steam.svg epic.svg gog.svg xbox.svg; do
+    [[ -s "${STAGE_DIR}/usr/local/share/rcan/logos/${logo}" ]] \
+        || die "build did not install platform logo: ${logo}"
+done
+
 # ---- copy into the profile -------------------------------------------------
 install -Dm0755 "${STAGE_DIR}/usr/local/bin/rcan-hub"     "${AIROOTFS}/usr/local/bin/rcan-hub"
 install -Dm0755 "${STAGE_DIR}/usr/local/lib/rcan/rcan-helper" "${AIROOTFS}/usr/local/lib/rcan/rcan-helper"
@@ -112,11 +117,16 @@ for qml in "${STAGE_DIR}"/usr/local/share/rcan/hub/*.qml; do
     install -Dm0644 "$qml" "${AIROOTFS}/usr/local/share/rcan/hub/$(basename -- "$qml")"
 done
 
+install -d -m0755 "${AIROOTFS}/usr/local/share/rcan/logos"
+for logo in "${STAGE_DIR}"/usr/local/share/rcan/logos/*.svg; do
+    install -Dm0644 "$logo" "${AIROOTFS}/usr/local/share/rcan/logos/$(basename -- "$logo")"
+done
+
 # ---- verify ----------------------------------------------------------------
 file "${AIROOTFS}/usr/local/bin/rcan-hub" | grep -q 'ELF 64-bit' \
     || die "rcan-hub is not a 64-bit ELF binary"
 
-log "installed: rcan-hub, rcan-helper, $(ls -1 "${AIROOTFS}/usr/local/share/rcan/hub" | wc -l) QML files"
+log "installed: rcan-hub, rcan-helper, $(ls -1 "${AIROOTFS}/usr/local/share/rcan/hub" | wc -l) QML files, $(find "${AIROOTFS}/usr/local/share/rcan/logos" -maxdepth 1 -name '*.svg' | wc -l) platform logos"
 
 if command -v qmllint >/dev/null 2>&1; then
     if qmllint --help >/dev/null 2>&1; then

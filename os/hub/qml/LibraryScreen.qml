@@ -100,6 +100,7 @@ Item {
                     title: model.title
                     subtitle: "Steam · " + model.appId
                     glyph: "ST"
+                    coverSource: "https://cdn.cloudflare.steamstatic.com/steam/apps/" + model.appId + "/library_600x900.jpg"
                     onActivated: {
                         view.currentIndex = index
                         screen.activate(index)
