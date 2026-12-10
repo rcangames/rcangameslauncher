@@ -41,12 +41,12 @@ jobs:
       - name: Build Hub into the profile
         run: |
           set -e
-          ./os/scripts/build-hub.sh
+          bash ./os/scripts/build-hub.sh
 
       - name: Validate profile
         run: |
           set -e
-          ./os/scripts/validate-profile.sh
+          bash ./os/scripts/validate-profile.sh
 
       - name: ShellCheck project scripts
         run: |
