@@ -194,7 +194,7 @@ void UnifiedGamingController::connectProvider(const QString &id)
         saveAccounts();
         rebuildProviders();
         rebuildGames();
-        emit message(QStringLiteral("%1 bağlandı").arg(id));
+        emit message(QStringLiteral("%1 istemcisi hazır. Hesap oturumu ayrıca doğrulanmıyor; giriş durumunu istemcide kontrol edin.").arg(id));
         // Open the client so the user can sign in.
         openProviderClient(id);
     } else {
@@ -208,7 +208,7 @@ void UnifiedGamingController::disconnectProvider(const QString &id)
     saveAccounts();
     rebuildProviders();
     rebuildGames();
-    emit message(QStringLiteral("%1 bağlantısı kesildi").arg(id));
+    emit message(QStringLiteral("%1 sağlayıcısı Birleşik Kütüphane görünümünden çıkarıldı.").arg(id));
 }
 
 bool UnifiedGamingController::isConnected(const QString &id) const
