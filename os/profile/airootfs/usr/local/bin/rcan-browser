@@ -9,8 +9,10 @@ if [[ "$URL" != http://* && "$URL" != https://* ]]; then
 fi
 BROWSER="/usr/bin/chromium"
 [[ -x "$BROWSER" ]] || { printf 'Chromium is not installed.\n' >&2; exit 127; }
-DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/rcan/browser-profile"
-mkdir -p "$DATA_DIR"
-exec /usr/local/bin/rcan-sandbox --profile store -- "$BROWSER" \
-    --new-window --user-data-dir="$DATA_DIR" --no-first-run \
+PROFILE_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/rcan/xcloud-profile"
+mkdir -p "$PROFILE_DIR"
+# The xcloud sandbox exposes only this dedicated browser profile, not the
+# player's full XDG data/config/cache directories.
+exec /usr/local/bin/rcan-sandbox --profile xcloud -- "$BROWSER" \
+    --new-window --user-data-dir="$PROFILE_DIR" --no-first-run \
     --no-default-browser-check --ozone-platform=wayland "$URL"
