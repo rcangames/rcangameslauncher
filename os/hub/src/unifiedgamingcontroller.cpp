@@ -156,19 +156,33 @@ void UnifiedGamingController::rebuildGames()
                 QString title = g.value(QStringLiteral("title")).toString();
                 if (title.isEmpty()) title = g.value(QStringLiteral("appName")).toString();
                 if (title.isEmpty()) continue;
-                QString provider = g.value(QStringLiteral("store")).toString().toLower();
-                if (provider.isEmpty()) provider = QStringLiteral("epic");
-                if (provider != QStringLiteral("epic") && provider != QStringLiteral("gog")) continue;
+                // Heroic GameInfo uses runner/app_name/is_installed. Accept
+                // camelCase aliases as well for older cached library exports.
+                QString runner = g.value(QStringLiteral("runner")).toString().toLower();
+                QString store = g.value(QStringLiteral("store")).toString().toLower();
+                QString provider;
+                if (runner == QStringLiteral("legendary") || store == QStringLiteral("epic"))
+                    provider = QStringLiteral("epic");
+                else if (runner == QStringLiteral("gog") || store == QStringLiteral("gog"))
+                    provider = QStringLiteral("gog");
+                else
+                    continue;
                 if (!m_connected.value(provider, false)) continue;
+                const QString appName = g.value(QStringLiteral("app_name")).toString(
+                    g.value(QStringLiteral("appName")).toString());
+                if (appName.isEmpty()) continue;
+                const bool installed = g.contains(QStringLiteral("is_installed"))
+                    ? g.value(QStringLiteral("is_installed")).toBool()
+                    : g.value(QStringLiteral("isInstalled")).toBool(false);
                 QVariantMap m;
                 m[QStringLiteral("title")] = title;
-                m[QStringLiteral("gameId")] = g.value(QStringLiteral("appName")).toString();
+                m[QStringLiteral("gameId")] = appName;
                 m[QStringLiteral("provider")] = provider;
-                m[QStringLiteral("installed")] = g.value(QStringLiteral("isInstalled")).toBool(false);
+                m[QStringLiteral("installed")] = installed;
                 m[QStringLiteral("recent")] = false;
                 m[QStringLiteral("favorite")] = m_settings.value(
                     QStringLiteral("favorites/") + provider + QLatin1Char('/') +
-                    g.value(QStringLiteral("appName")).toString(), false).toBool();
+                    appName, false).toBool();
                 m[QStringLiteral("update")] = false;
                 m_games.append(m);
             }
