@@ -11,6 +11,7 @@
 #include <QRegularExpression>
 #include <QStandardPaths>
 #include <QTimer>
+#include <QUrl>
 #include <QSettings>
 #include <QCryptographicHash>
 
@@ -409,9 +410,14 @@ void HubController::refreshLocalExeGames()
 void HubController::addLocalExeGame(const QString &nameInput, const QString &pathInput)
 {
     const QString name = nameInput.trimmed();
+    const QString allowedRootPath = QDir::homePath() + QStringLiteral("/Games/RCAN");
+    if (!QDir().mkpath(allowedRootPath)) {
+        setError(QStringLiteral("Oyun klasörü oluşturulamadı: %1").arg(allowedRootPath));
+        return;
+    }
     const QFileInfo info(pathInput.trimmed());
     const QString canonical = info.canonicalFilePath();
-    const QString allowedRoot = QFileInfo(QDir::homePath() + QStringLiteral("/Games/RCAN")).canonicalFilePath();
+    const QString allowedRoot = QFileInfo(allowedRootPath).canonicalFilePath();
     if (name.isEmpty() || name.size() > 48 || canonical.isEmpty()
         || !info.isFile() || info.suffix().compare(QStringLiteral("exe"), Qt::CaseInsensitive) != 0
         || allowedRoot.isEmpty()
