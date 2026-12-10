@@ -164,7 +164,7 @@ Item {
                         title: modelData.title
                         subtitle: modelData.provider.toUpperCase()
                         glyph: modelData.provider.substring(0, 2).toUpperCase()
-                        onActivated: hub.launchSteamApp(modelData.appId)
+                        onActivated: unified.launchGame(modelData.provider, modelData.gameId)
                     }
                 }
 

@@ -387,6 +387,25 @@ void HubController::launchSteamApp(const QString &appId)
     startChild({QStringLiteral("steam"), QStringLiteral("-applaunch"), appId}, title);
 }
 
+void HubController::launchBrowser(const QString &input)
+{
+    if (m_child)
+        return;
+
+    QUrl url(input.trimmed());
+    if (url.scheme().isEmpty())
+        url = QUrl(QStringLiteral("https://") + input.trimmed());
+    if ((url.scheme() != QLatin1String("https") && url.scheme() != QLatin1String("http"))
+        || url.host().isEmpty()) {
+        setError(QStringLiteral("Geçerli bir http/https adresi girin"));
+        return;
+    }
+
+    const QString normalized = url.toString(QUrl::FullyEncoded);
+    recordRecent(QStringLiteral("chromium-browser"), QStringLiteral("RCAN Browser"), normalized);
+    startChild({QStringLiteral("chromium-browser"), normalized}, QStringLiteral("RCAN Browser"));
+}
+
 void HubController::launchRecent(int index)
 {
     if (index < 0 || index >= m_recent.size())

@@ -44,6 +44,7 @@ public:
 
     Q_INVOKABLE void launchStore(const QString &storeId);
     Q_INVOKABLE void launchSteamApp(const QString &appId);
+    Q_INVOKABLE void launchBrowser(const QString &url);
     Q_INVOKABLE void launchRecent(int index);
     Q_INVOKABLE void stopChild();
 

@@ -134,7 +134,7 @@ Item {
                 }
                 MouseArea {
                     anchors.fill: parent
-                    onClicked: window.showToast("Xbox istemcisi henüz bağlı değil", true)
+                    onClicked: hub.launchStore("chromium-xcloud")
                 }
             }
         }

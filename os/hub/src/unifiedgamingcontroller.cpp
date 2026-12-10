@@ -42,12 +42,9 @@ QString UnifiedGamingController::clientPath(const QString &id) const
         if (QFileInfo::exists(QStringLiteral("/usr/local/bin/heroic"))) return QStringLiteral("/usr/local/bin/heroic");
         return QString();
     }
-    if (id == QStringLiteral("xbox")) {
-        if (QFileInfo::exists(QStringLiteral("/usr/bin/greenlight"))) return QStringLiteral("/usr/bin/greenlight");
-        if (QFileInfo::exists(QStringLiteral("/usr/local/bin/greenlight"))) return QStringLiteral("/usr/local/bin/greenlight");
-        if (QFileInfo::exists(QStringLiteral("/usr/bin/xstreaming"))) return QStringLiteral("/usr/bin/xstreaming");
-        return QString();
-    }
+    if (id == QStringLiteral("xbox"))
+        return QFileInfo::exists(QStringLiteral("/usr/local/bin/rcan-xcloud"))
+                   ? QStringLiteral("/usr/local/bin/rcan-xcloud") : QString();
     return QString();
 }
 
@@ -58,7 +55,20 @@ void UnifiedGamingController::openProviderClient(const QString &id)
         emit message(QStringLiteral("%1 istemcisi kurulu değil").arg(id));
         return;
     }
-    QProcess::startDetached(path, QStringList());
+
+    // Never launch a provider binary directly from the UI process. The
+    // root-owned allow-list launcher is the single policy gate.
+    QString launchId = id;
+    if (id == QStringLiteral("epic") || id == QStringLiteral("gog"))
+        launchId = QStringLiteral("heroic");
+    else if (id == QStringLiteral("xbox"))
+        launchId = QStringLiteral("chromium-xcloud");
+
+    if (!QProcess::startDetached(QStringLiteral("/usr/local/bin/rcan-launch"),
+                                 {launchId})) {
+        emit message(QStringLiteral("%1 başlatılamadı").arg(id));
+        return;
+    }
     emit message(QStringLiteral("%1 istemcisi açıldı").arg(id));
 }
 
