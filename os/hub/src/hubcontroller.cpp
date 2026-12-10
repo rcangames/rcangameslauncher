@@ -484,7 +484,15 @@ void HubController::launchLocalExeGame(const QString &id)
         const QString prefix = entry.value(QStringLiteral("prefix"), QStringLiteral("system")).toString();
         QStringList command;
         if (prefix == QStringLiteral("system")) {
-            command = {QStringLiteral("/usr/bin/wine"), path};
+            // Keep each manually-added Windows game in its own persistent
+            // Wine prefix under XDG_DATA_HOME (that directory is exposed by
+            // the game sandbox). This avoids an ephemeral ~/.wine in bwrap.
+            const QString dataHome = qEnvironmentVariable(
+                "XDG_DATA_HOME", QDir::homePath() + QStringLiteral("/.local/share"));
+            const QString winePrefix = dataHome + QStringLiteral("/rcan/exe-prefixes/") + id;
+            command = {QStringLiteral("/usr/bin/env"),
+                       QStringLiteral("WINEPREFIX=") + winePrefix,
+                       QStringLiteral("/usr/bin/wine"), path};
         } else {
             command = {QStringLiteral("/usr/local/bin/rcan-compat"),
                        QStringLiteral("run"), prefix, path};
