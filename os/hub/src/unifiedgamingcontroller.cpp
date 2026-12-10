@@ -134,9 +134,14 @@ void UnifiedGamingController::rebuildGames()
     if (m_connected.value(QStringLiteral("epic"), false) || m_connected.value(QStringLiteral("gog"), false)) {
         const QString heroicConfig = QDir::homePath() + QStringLiteral("/.config/heroic");
         // Heroic stores game metadata under store/ or library/
+        const QString flatpakHeroicConfig = QDir::homePath()
+            + QStringLiteral("/.var/app/com.heroicgameslauncher.hgl/config/heroic");
         QStringList candidateFiles = {
-            heroicConfig + QStringLiteral("/store/library.json"),
+            flatpakHeroicConfig + QStringLiteral("/store/library.json"),
+            flatpakHeroicConfig + QStringLiteral("/library.json"),
+            flatpakHeroicConfig + QStringLiteral("/store/library.json"),
             heroicConfig + QStringLiteral("/library.json"),
+            QDir::homePath() + QStringLiteral("/.var/app/com.heroicgameslauncher.hgl/data/heroic/store/library.json"),
             QDir::homePath() + QStringLiteral("/.local/share/heroic/store/library.json")
         };
         for (const QString &path : candidateFiles) {
@@ -151,9 +156,11 @@ void UnifiedGamingController::rebuildGames()
                 QJsonObject o = doc.object();
                 if (o.contains(QStringLiteral("games"))) arr = o.value(QStringLiteral("games")).toArray();
             }
+            if (arr.isEmpty()) continue;
             for (const auto &val : arr) {
                 QJsonObject g = val.toObject();
                 QString title = g.value(QStringLiteral("title")).toString();
+                if (title.isEmpty()) title = g.value(QStringLiteral("app_name")).toString();
                 if (title.isEmpty()) title = g.value(QStringLiteral("appName")).toString();
                 if (title.isEmpty()) continue;
                 // Heroic GameInfo uses runner/app_name/is_installed. Accept
