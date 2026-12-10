@@ -101,8 +101,8 @@ Item {
                     }
                     Text {
                         text: screen.mode === "cloud"
-                              ? "Game Pass Ultimate ve desteklenen bölge gerekir. Bağlantı durumu RCAN üzerinden izlenir."
-                              : "Aynı ağda Xbox konsolu gerekir. Kontrolcü ve ses desteği istemciye bağlıdır."
+                              ? "Game Pass Ultimate ve desteklenen bölge gerekir. Microsoft hesabınız Chromium penceresinde açılır; RCAN oturum durumunu doğrulamaz."
+                              : "Remote Play bu sürümde entegre değil. Konsol keşfi ve oyun akışı henüz kullanılamaz."
                         color: theme.textDim
                         font.family: theme.fontFamily
                         font.pixelSize: theme.smallSize
@@ -110,7 +110,9 @@ Item {
                         width: parent.width - theme.px(56)
                     }
                     Text {
-                        text: "Microsoft'un resmi uygulaması değildir; açık kaynak istemci kullanılır."
+                        text: screen.mode === "cloud"
+                              ? "RCAN, xCloud'u Chromium üzerinden açar; Microsoft'un resmi masaüstü uygulaması değildir."
+                              : "Bu seçenek arayüz taslağıdır; henüz çalışan bir Remote Play istemcisi içermez."
                         color: theme.warn
                         font.family: theme.fontFamily
                         font.pixelSize: theme.hintSize
@@ -123,10 +125,11 @@ Item {
                 width: theme.px(260)
                 height: theme.px(52)
                 radius: theme.radiusSmall
-                color: theme.accent
+                color: screen.mode === "cloud" ? theme.accent : theme.surfaceRaised
+                opacity: screen.mode === "cloud" ? 1.0 : 0.65
                 Text {
                     anchors.centerIn: parent
-                    text: "Başlat"
+                    text: screen.mode === "cloud" ? "Tarayıcıda Aç" : "Henüz Kullanılamıyor"
                     color: "#ffffff"
                     font.family: theme.fontFamily
                     font.pixelSize: theme.bodySize
@@ -134,12 +137,8 @@ Item {
                 }
                 MouseArea {
                     anchors.fill: parent
-                    onClicked: {
-                        if (screen.mode === "cloud")
-                            hub.launchStore("chromium-xcloud")
-                        else
-                            window.showToast("Remote Play istemcisi bu sürümde henüz entegre değil", true)
-                    }
+                    enabled: screen.mode === "cloud"
+                    onClicked: hub.launchStore("chromium-xcloud")
                 }
             }
         }
