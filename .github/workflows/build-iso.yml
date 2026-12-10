@@ -66,9 +66,9 @@ jobs:
         run: |
           set -e
           if [ "${{ github.event.inputs.keep_work }}" = "true" ]; then
-            ./os/scripts/build-iso.sh --keep --no-hub --out ./out
+            bash ./os/scripts/build-iso.sh --keep --no-hub --out ./out
           else
-            ./os/scripts/build-iso.sh --no-hub --out ./out
+            bash ./os/scripts/build-iso.sh --no-hub --out ./out
           fi
 
       - name: Verify ISO
@@ -76,7 +76,7 @@ jobs:
           set -e
           iso=$(ls -1 ./out/rcan-games-os-*.iso | head -n1)
           test -n "$iso"
-          ./os/scripts/verify-iso.sh "$iso"
+          bash ./os/scripts/verify-iso.sh "$iso"
 
       - name: Create SHA256
         run: |

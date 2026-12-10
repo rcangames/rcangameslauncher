@@ -29,6 +29,7 @@ linux-firmware-other
 amd-ucode
 intel-ucode
 mkinitcpio
+mkinitcpio-archiso
 systemd
 systemd-sysvcompat
 systemd-resolvconf
@@ -45,6 +46,7 @@ dosfstools
 gptfdisk
 parted
 efibootmgr
+syslinux
 cryptsetup
 less
 which

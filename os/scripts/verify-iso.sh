@@ -6,7 +6,6 @@
 #   2. the ISO label is RCAN_GAMES_OS
 #   3. the kernel, initramfs and squashfs image are inside the ISO
 #   4. both UEFI and BIOS boot paths are present
-#   5. every file listed in the profile's allow-list is in the squashfs
 #
 #   ./os/scripts/verify-iso.sh out/rcan-games-os-*.iso
 #
@@ -61,10 +60,11 @@ printf '\n== label and boot path ==\n'
 label="$(isoinfo -d -i "$ISO" 2>/dev/null | awk -F': ' '/Volume id/ {print $2}')"
 [[ "$label" == "RCAN_GAMES_OS" ]] && pass "volume label: $label" || fail "volume label is '${label}', expected RCAN_GAMES_OS"
 
-mapfile -t contents < <(isoinfo -f -i "$ISO" 2>/dev/null)
+# Rock Ridge restores the actual long filenames; plain ISO9660 uses 8.3 aliases.
+mapfile -t contents < <(isoinfo -R -f -i "$ISO" 2>/dev/null)
 contains() {
     local needle="$1"
-    printf '%s\n' "${contents[@]}" | grep -qF -- "$needle"
+    printf '%s\n' "${contents[@]}" | grep -qiF -- "$needle"
 }
 
 contains "/rcan/boot/x86_64/vmlinuz-linux" \
@@ -86,7 +86,6 @@ printf '\n== profile expectations ==\n'
 for entry in "${PROFILE_DIR}"/efiboot/loader/entries/*.conf; do
     [[ -e "$entry" ]] || continue
     name="$(basename -- "$entry")"
-    # The live entries are copied into the ISO under the install directory.
     if grep -q 'sort-key' "$entry"; then
         pass "boot entry in profile: $name"
     fi

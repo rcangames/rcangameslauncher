@@ -54,7 +54,7 @@ CLEAN_ONLY="${CLEAN_ONLY:-0}"
 if (( EUID != 0 )); then
     if command -v sudo >/dev/null 2>&1; then
         log "not root; re-running with sudo"
-        exec sudo "$0" "$@"
+        exec sudo bash "$0" "$@"
     fi
     die "mkarchiso requires root (loop mount + chroot) and sudo is not available"
 fi
@@ -86,7 +86,10 @@ fi
 
 # Steam alone pulls several gigabytes; a half-built ISO is worse than a clear
 # early failure.
-free_gb="$(df -Pk --output=avail "$(dirname -- "$WORK_DIR")" 2>/dev/null | tail -n1 | awk '{printf "%d", $1/1048576}')"
+# df implementations and container overlay filesystems differ. Disk-space
+# reporting is advisory only; an unavailable measurement must never abort ISO
+# creation under `set -euo pipefail`.
+free_gb="$(df -Pk "$(dirname -- "$WORK_DIR")" 2>/dev/null | awk 'NR == 2 { if ($4 ~ /^[0-9]+$/) printf "%d", $4 / 1048576 }' || true)"
 if [[ -n "$free_gb" ]] && (( free_gb > 0 )) && (( free_gb < MIN_FREE_GB )); then
     log "WARNING: only ${free_gb} GiB free in $(dirname -- "$WORK_DIR"); ${MIN_FREE_GB} GiB recommended"
 fi
@@ -133,17 +136,28 @@ else
     log "isoinfo not installed (pacman -S cdrtools); label not verified"
 fi
 
-# A bootable ISO must contain the kernel and the squashfs image.
+# Use Rock Ridge names: plain ISO9660 listings shorten names to 8.3 aliases
+# (for example VMLINUZ_LINUX.;1), which are not the real boot-file paths.
+# Capture the listing before grep so pipefail cannot turn grep's early exit
+# into a false failure from isoinfo receiving SIGPIPE.
 if command -v isoinfo >/dev/null 2>&1; then
-    if isoinfo -f -i "$iso" 2>/dev/null | grep -q 'rcan/boot/x86_64/vmlinuz-linux'; then
+    iso_contents="$(isoinfo -R -f -i "$iso" 2>/dev/null)" || die "could not read Rock Ridge ISO directory listing"
+    iso_contains() {
+        local needle="$1"
+        grep -qiF -- "$needle" <<< "$iso_contents"
+    }
+
+    if iso_contains "/rcan/boot/x86_64/vmlinuz-linux"; then
         log "kernel present inside ISO: yes"
     else
+        log "Rock Ridge ISO directory listing (first 120 entries) for diagnosis:"
+        printf '%s\n' "$iso_contents" | sed -n '1,120p' >&2
         die "kernel not found inside the ISO (broken profile)"
     fi
-    if isoinfo -f -i "$iso" 2>/dev/null | grep -q 'rcan/x86_64/airootfs.sfs'; then
+    if iso_contains "/rcan/x86_64/airootfs.sfs"; then
         log "airootfs.sfs present inside ISO: yes"
     else
-        die "airootfs.sfs not found inside the ISO (broken profile)"
+        die "airootfs.sfs not found inside the ISO"
     fi
 fi
 
@@ -151,7 +165,7 @@ fi
 log "checksum:   ${iso}.sha256"
 
 log "verifying the image"
-if ! "${SCRIPT_DIR}/verify-iso.sh" "$iso"; then
+if ! bash "${SCRIPT_DIR}/verify-iso.sh" "$iso"; then
     die "ISO verification failed; the image is not finished"
 fi
 
