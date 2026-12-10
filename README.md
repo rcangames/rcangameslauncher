@@ -1,175 +1,131 @@
 # RCAN Games OS
 
-Konsol odaklı, masaüstü ortamı içermeyen, kilitli bir Linux oyun işletim sistemi.
-Arch Linux tabanlı, `archiso` ile üretilen, UEFI önyüklemeli x86_64 bir sistem.
+**RCAN Games OS**, RCAN Games tarafından geliştirilen, bilgisayar oyunlarını tek bir konsol benzeri arayüzden başlatmayı ve yönetmeyi amaçlayan Linux tabanlı bir oyun işletim sistemi projesidir.
 
-Sistem açılışta doğrudan **RCAN Games Hub**'a gider: masaüstü yok, terminal yok,
-dosya yöneticisi yok, paket kurulumu yok, root erişimi yok.
+Projenin odağı; geleneksel masaüstü deneyimini öne çıkarmak yerine, bilgisayar açıldığında doğrudan oyun merkezine ulaşılabilen, gamepad ile kullanılabilen, sade ve kontrollü bir arayüz sunmaktır.
 
-```
-Linux Kernel -> systemd -> greetd -> gamer (otomatik oturum) -> gamescope -> RCAN Games Hub
-```
+> **RCAN Games OS — Bilgisayarını oyun sistemine dönüştür.**
 
 ---
 
-## Durum
+## RCAN Games OS nedir?
 
-| Modül | Kapsam | Durum |
-|---|---|---|
-| **MODÜL 1** | Archiso temel sistem, paket seti, UEFI/BIOS önyükleme | **Tamamlandı** |
-| **MODÜL 2** | Kilitli açılış, otomatik giriş, gamescope oturumu, AppArmor, polkit, read-only root | **Tamamlandı** |
-| **MODÜL 3** | RCAN Games Hub (Qt 6 / QML, gamepad), ayrıcalıklı yardımcı, güç/ağ D-Bus | **Tamamlandı** |
-| **MODÜL 4** | Platform carousel, Steam/Heroic/xCloud, Wine/Proton prefix yönetimi, sandbox | **Tamamlandı** |
-| **MODÜL 5** | ISO derleme betikleri, diske kurulum, kalıcılık, kurtarma, güncelleme | **Tamamlandı** |
+RCAN Games OS, Arch Linux tabanlı ve x86_64 bilgisayarlar için tasarlanan özel amaçlı bir işletim sistemi projesidir. Sistem arayüzünün merkezinde **RCAN Games Hub** bulunur. Hub; oyun platformlarına, oyun kütüphanesine, sistem ayarlarına ve uyumluluk araçlarına tek bir tam ekran arayüz üzerinden erişim sağlamayı hedefler.
 
-> Sürüm 0.3.0. Modül 4 ve 5'in kodu tamamdır; **ISO üretimi, diske kurulum ve
-donanım testi bu ortamda yapılmadı** (Arch + root + gerçek makine gerekir).
-> Ayrıntılı dosya listesi: `docs/module-4-stores-and-compatibility.md`,
-> `docs/module-5-install-and-recovery.md`.
+Klasik masaüstü ortamı yerine konsol benzeri bir kullanım akışı benimsenir:
 
-> **Doğrulama durumu (0.3.0):** Hub'ın C++ kodu **derlendi** (Ubuntu 24.04,
-> Qt 6.4.2 başlıkları, SDL3 3.2.10 kaynaktan) ve Hub **headless olarak açıldı**
-> (offscreen platform, yazılım çizimi) — QML hatası yok, altı ekran görüntüsü
-> alındı. Profil doğrulayıcı: 221 kontrol, 0 hata. `rcan-compat` prefix akışı
-> (oluştur/listele/yedekle/geri yükle/sil, ad doğrulama, `--yes` kapıları)
-> taklit kökte **çalıştırıldı**. Tüm betikler `bash -n` ile temiz.
-> **Arch üzerinde derleme, ISO üretimi, diske kurulum ve donanım testi
-> yapılmadı.** `docs/testing.md` her testin durumunu tek tek yazar.
-
----
-
-## Hızlı başlangıç
-
-### 1. Statik doğrulama (herhangi bir Linux, root gerekmez)
-
-```bash
-./os/scripts/validate-profile.sh --online
+```text
+Bilgisayarın açılması
+        ↓
+Linux ve sistem servisleri
+        ↓
+Otomatik kullanıcı oturumu
+        ↓
+Gamescope oturumu
+        ↓
+RCAN Games Hub
+        ↓
+Oyun ve sistem araçları
 ```
 
-Beklenen: `RESULT: OK`.
+RCAN Games OS, Linux dağıtımının üzerine eklenmiş sıradan bir tema veya yalnızca bir oyun başlatıcısı değildir. Önyükleme akışı, oturum yönetimi, güvenlik politikaları, oyun arayüzü ve sistem araçları birlikte tasarlanan bir işletim sistemi bütünüdür.
 
-### 2. Hub'ı derle (Arch Linux)
+## Tasarım yaklaşımı
 
-```bash
-sudo pacman -S --needed base-devel cmake ninja pkgconf qt6-base qt6-declarative sdl3
-./os/scripts/build-hub.sh
-```
-
-### 3. ISO derle (Arch Linux, root)
-
-```bash
-sudo pacman -S --needed archiso cdrtools
-sudo ./os/scripts/build-iso.sh      # Hub'ı da derler
-```
-
-Çıktı: `out/rcan-games-os-<tarih>-x86_64.iso` ve `.sha256`.
-
-### 4. Sanal makinede açma
-
-```bash
-./os/scripts/run-qemu.sh out/rcan-games-os-*.iso            # grafik
-./os/scripts/run-qemu.sh out/rcan-games-os-*.iso --headless # seri konsol
-```
-
-### 5. USB'ye yazma (test cihazı)
-
-```bash
-sudo dd if=out/rcan-games-os-*.iso of=/dev/sdX bs=4M status=progress oflag=sync
-```
-
-`dd` hedef diski **siler**. `of=` değerinin doğru disk olduğundan emin olun.
-
----
-
-## Depo yapısı
-
-```
-os/profile/                    archiso profili (mkarchiso bunu okur)
-├── profiledef.sh              ISO kimliği, bootmodes, dosya izinleri
-├── packages.x86_64            resmi Arch paketleri (core/extra/multilib)
-├── pacman.conf                multilib açık, imza zorunlu
-├── efiboot/                   systemd-boot girdileri (normal, recovery, dev, install)
-├── syslinux/                  legacy BIOS girdileri
-└── airootfs/                  ISO kök dosya sistemi
-    ├── etc/                   greetd, PAM, AppArmor, polkit, sudoers, D-Bus, systemd
-    └── usr/local/             rcan-session, rcan-launch, rcan-compat, rcan-install,
-                               rcan-recovery, rcan-update, rcan-sandbox, rcan-xcloud
-os/hub/                        RCAN Games Hub kaynağı (Modül 3 + 4)
-├── src/                       C++: mağaza, platform, uyumluluk, güç, ağ, ayar, gamepad
-│   └── helper/                ayrıcalıklı D-Bus yardımcısı
-└── qml/                       11 QML dosyası (ekranlar, tema, bileşenler)
-os/scripts/
-├── build-hub.sh               Hub + helper derlemesi, profile kurulum
-├── build-iso.sh               mkarchiso sarmalayıcı + derleme sonrası doğrulama
-├── check-dependencies.sh      derleme makinesi hazır mı?
-├── clean-build.sh             yalnız proje çıktısını siler
-├── verify-iso.sh              ISO checksum/etiket/içerik kontrolü
-├── validate-profile.sh        statik doğrulayıcı (CI kapısı)
-└── run-qemu.sh                UEFI QEMU test koşucusu
-docs/                          mimari, modül raporları, test matrisi
-```
-
----
+- **Konsol odaklı deneyim:** Bilgisayar açıldığında doğrudan oyun arayüzüne ulaşmayı hedefler.
+- **Gamepad öncelikli kullanım:** Arayüz, kol ile gezinme ve seçim yapılabilecek şekilde tasarlanır.
+- **Tek merkez:** Oyun platformları, kütüphane, uyumluluk ve sistem kontrolleri RCAN Games Hub altında toplanır.
+- **Sade arayüz:** Gereksiz masaüstü öğeleri yerine oyun deneyimine odaklanır.
+- **Kontrollü yetkilendirme:** Günlük kullanıcı oturumu ile yönetici yetkileri birbirinden ayrılır; ayrıcalıklı işlemler sınırlandırılmış sistem servisleri üzerinden yürütülür.
+- **Linux oyun ekosistemi:** Wine/Proton tabanlı uyumluluk araçları ve desteklenen oyun platformlarıyla çalışabilecek bir yapı hedeflenir.
+- **Modüler mimari:** Sistem bileşenleri ayrı kaynak ve yapılandırma alanlarında geliştirilir.
 
 ## RCAN Games Hub
 
-Tek kullanıcı arayüzü. Tam ekran, siyah + kırmızı, gamepad öncelikli.
+**RCAN Games Hub**, işletim sisteminin ana kullanıcı arayüzüdür. Qt 6 ve QML tabanlı, tam ekran ve gamepad odaklı bir arayüz olarak geliştirilir.
 
-| Ekran | Ne yapar |
+Hub'ın tasarlanan ana alanları:
+
+| Alan | Amaç |
 |---|---|
-| Platformlar | 4 kartlık yatay carousel: Steam, Epic Games, GOG, Xbox Cloud (sabit sıra, döngüsüz) |
-| Oyunlarım | Kurulu Steam oyunları (`.acf` dosyalarından okunur) |
-| Ayarlar | Çözünürlük, yenileme, VRR, HDR, ölçekleyici → helper yazar |
-| Performans | CPU, RAM, sıcaklık, GPU, kontrolcü, güvenlik (canlı) |
-| Ağ | Wi-Fi durumu, tarama, ağa katılma |
-| Uyumluluk | Wine/Proton/DXVK/VKD3D durumu, prefix oluşturma, yedek, geri yükleme, Heroic/Proton-GE kurulumu |
-| Güç | Kapat, yeniden başlat, askıya al |
+| **Platformlar** | Steam, Epic Games, GOG ve Xbox Cloud Gaming gibi oyun hizmetlerine erişim noktaları |
+| **Oyun kütüphanesi** | Desteklenen kaynaklardan oyunları tek yerde görüntüleme |
+| **Uyumluluk** | Wine/Proton ortamları ve uyumluluk araçlarını yönetme |
+| **Performans** | Sistem kaynakları ve donanım bilgilerini görüntüleme |
+| **Ağ** | Ağ bağlantısı ve Wi-Fi işlemlerine erişim |
+| **Ayarlar** | Görüntü, oturum ve sistem tercihlerini yönetme |
+| **Güç** | Kapatma, yeniden başlatma ve desteklenen güç işlemlerini gerçekleştirme |
 
-Hub hiçbir ayrıcalık taşımaz. Üç ayrıcalıklı iş `rcan-helper`'a gider:
-`/etc/rcan/session.conf` yazma, Wi-Fi şifresini NetworkManager'a iletme,
-oturumu yeniden başlatma. Yardımcı çağıranın uid'sini denetler (root veya
-`gamer`), her argümanı doğrular, shell kullanmaz ve systemd sandbox'ı içinde
-çalışır.
+Platformların ve oyunların kullanılabilirliği; ilgili hizmetin Linux desteğine, hesap gereksinimlerine, bölgeye, donanıma ve kurulu bileşenlere bağlıdır. Bir platformun arayüzde yer alması, o platformdaki her oyunun çalışacağı anlamına gelmez.
 
-Ayrıntı: [`docs/module-3-hub.md`](docs/module-3-hub.md)
+## Sistem mimarisi
+
+RCAN Games OS, Arch Linux ve Archiso altyapısını temel alır. Sistem bileşenleri genel olarak şu sorumluluklara ayrılır:
+
+- **Temel sistem:** Linux çekirdeği, sistem servisleri ve önyükleme yapılandırması.
+- **Oturum katmanı:** Otomatik oturum açma ve Gamescope üzerinden Hub arayüzünü başlatma.
+- **RCAN Games Hub:** Kullanıcı arayüzü ve oyun yönetim ekranları.
+- **Sistem yardımcısı:** Gerektiğinde yönetici yetkisi isteyen işlemleri dar kapsamlı ve doğrulamalı servisler üzerinden yürütme.
+- **Uyumluluk katmanı:** Wine/Proton ve ilgili araçlarla oyun çalıştırma ortamlarını yönetmeye yönelik bileşenler.
+- **Kurulum ve kurtarma araçları:** Desteklenen kurulum, sistem bakımı ve kurtarma iş akışları.
+
+Ayrıntılı teknik açıklama için [Sistem Mimarisi](docs/architecture.md) belgesine bakın.
+
+## Hedef platform
+
+- **Mimari:** x86_64 (64-bit PC)
+- **Temel dağıtım:** Arch Linux
+- **Sistem imajı altyapısı:** Archiso
+- **Grafik oturumu:** Gamescope
+- **Kullanıcı arayüzü:** Qt 6 / QML
+- **Girdi yaklaşımı:** Gamepad öncelikli; klavye ve fare desteği donanım ve uygulama akışına bağlıdır.
+
+Gerçek oyun performansı ve donanım uyumluluğu; işlemci, ekran kartı, sürücüler, bellek, depolama ve kullanılan oyuna göre değişir. RCAN Games OS belirli bir FPS, her oyunda uyumluluk veya tüm donanımlarda sorunsuz çalışma garantisi vermez.
+
+## RCAN Games hakkında
+
+**RCAN Games**, bu projenin geliştirici markası ve proje sahibidir. RCAN Games OS; RCAN Games markası altında tasarlanan işletim sistemi ve yazılım çalışmalarından biridir.
+
+Projenin amacı, PC oyun deneyimini konsol benzeri bir kullanım akışına taşıyan kendi yazılım ekosistemini geliştirmektir. RCAN Games OS'nin adı, arayüzü, özgün tasarım öğeleri, proje kimliği ve RCAN Games'e ait özgün içerikleri bu marka ve proje kapsamında değerlendirilir.
+
+## Marka, telif ve fikrî mülkiyet
+
+© 2026 **RCAN Games**. Aksi açıkça belirtilmedikçe tüm hakları saklıdır.
+
+- **RCAN Games**, **RCAN Games OS**, **RCAN Games Hub** adları, proje kimliği, özgün logolar, grafikler, arayüz tasarımları, metinler ve RCAN Games tarafından oluşturulan diğer özgün materyaller RCAN Games'e aittir.
+- Bu adların veya görsel kimliğin kullanılması; RCAN Games'in yazılı izni olmadan sponsorluk, ortaklık, resmî temsil veya onay izlenimi oluşturmak için kullanılamaz.
+- GitHub deposunun herkese açık olması, kaynak kodu, marka öğeleri veya diğer materyaller üzerinde otomatik olarak yeniden kullanım, dağıtım, değiştirme ya da ticari kullanım izni verildiği anlamına gelmez.
+- Üçüncü taraf yazılımlar, kütüphaneler, hizmetler, adlar ve logolar kendi hak sahiplerine aittir. Steam ve Valve, Epic Games, GOG, Xbox ve Microsoft adları ile ilgili işaretler ilgili hak sahiplerinin ticari markalarıdır. Bu adların kullanımı yalnızca uyumluluk veya hizmet tanımlaması amacı taşır; ilgili şirketlerle bir ortaklık veya onay ilişkisi olduğu anlamına gelmez.
+- Üçüncü taraf bileşenlerin lisansları kendi dağıtım ve kullanım koşullarına tabidir. Bu proje, söz konusu bileşenlerin haklarını RCAN Games'e devretmez.
+
+### Kaynak kodu lisansı
+
+Bu depoda şu anda RCAN Games tarafından verilmiş bir açık kaynak lisans dosyası bulunmamaktadır. Bu nedenle proje için **MIT, GPL, Apache-2.0 veya başka bir açık kaynak lisansı verildiği varsayılmamalıdır**.
+
+Açıkça farklı bir lisans bildirimi eklenmediği sürece, RCAN Games'e ait özgün kaynak kodu ve materyaller için tüm haklar saklıdır. Depoyu görüntüleyebilmek veya GitHub üzerinden çatallayabilmek, bu içerikleri yayımlama, yeniden dağıtma, değiştirme ya da ticari bir üründe kullanma izni vermez. İzin veya lisans talepleri için RCAN Games ile iletişime geçilmelidir.
+
+Bu açıklama üçüncü taraf bileşenlerin kendi lisanslarını değiştirmez ve onlar üzerinde RCAN Games'e ait olmayan haklar oluşturmaz.
+
+## Üçüncü taraf teknolojiler
+
+RCAN Games OS, açık kaynaklı ve üçüncü taraf teknolojilerden yararlanır. Bunlar arasında Linux, Arch Linux/Archiso, systemd, Gamescope, Qt, SDL, Wine ve Proton ekosistemi ile kullanılan diğer araçlar bulunabilir.
+
+Bu projelerin adları ve ticari markaları kendi sahiplerine aittir. Her bileşen, kendi lisansı ve kullanım koşulları kapsamında değerlendirilmelidir. Dağıtım paketleri ve bileşenlerin lisans bilgileri, ilgili upstream projelerden ve paket metadata kayıtlarından kontrol edilmelidir.
+
+## Dokümantasyon
+
+Teknik ve geliştirici odaklı bilgiler README'nin amacı dışında ayrı belgelerde tutulur:
+
+- [Sistem mimarisi](docs/architecture.md)
+- [Test ve doğrulama notları](docs/testing.md)
+- [Kaynak kodu ve proje yapısı](os/)
+- [RCAN Games Hub kaynakları](os/hub/)
+
+README, ürünün kimliğini ve RCAN Games'e ait hakları tanıtmak için hazırlanmıştır. Ayrıntılı geliştirme notları, test sonuçları ve aşama kayıtları teknik dokümantasyon içinde tutulur.
 
 ---
 
-## Güvenlik özeti
+**RCAN Games OS**  
+*RCAN Games tarafından geliştirilir.*
 
-| Katman | Uygulama |
-|---|---|
-| Hesap | Tek oyuncu hesabı `gamer` (UID 1000), `wheel`/`sudo`/`root` gruplarında değil, şifresi kilitli |
-| Yetki | `sudoers`: `gamer ALL=(ALL) !ALL`; polkit: varsayılan `NO`, yalnız güç + iki Wi-Fi eylemi |
-| Ayrıcalıklı işler | Tek dar yardımcı: uid denetimi, argüman doğrulama, `ProtectSystem=strict`, boş `CapabilityBoundingSet` |
-| Konsol | `getty@tty1..6` maskeli, `NAutoVTs=0`, `ReserveVT=0`, SysRq kapalı |
-| Kök dosya sistemi | Canlı: squashfs (ro) + overlayfs (tmpfs upper); kurulu sistemde veri ayrı bölümde |
-| Uygulama | AppArmor `rcan-hub` profili; `rcan-launch` allow-list (yol + sahiplik + izin) |
-| Çekirdek | `apparmor=1 security=apparmor`, `kptr_restrict=2`, `dmesg_restrict=1`, `yama.ptrace_scope=2` |
-
-Ayrıntı: [`docs/module-2-session-and-security.md`](docs/module-2-session-and-security.md)
-
----
-
-## Bilinen sınırlamalar
-
-1. **Hiçbir şey fiziksel donanımda test edilmedi.** AMD/Intel/NVIDIA, ses,
-   Bluetooth, kontrolcü, güç ve ağ testleri test tezgâhı gerektirir.
-2. **Arch üzerinde derleme, ISO üretimi ve diske kurulum yapılmadı.** Kod
-   Ubuntu + Qt 6.4.2 ile derlendi; Arch'ın Qt sürümüyle `make hub`, ardından
-   `sudo make build` ilk gerçek kapıdır.
-3. **Heroic resmi depoda yok.** Flathub'dan oyuncunun home'una kurulur
-   (`rcan-compat store-install heroic` veya Hub > Uyumluluk). Kurulmadan Epic
-   ve GOG kartları "Kurulu değil" der.
-4. **Marka logoları ISO'da yok.** Marka dosyaları lisans gerektirir; kart
-   monogram gösterir. `/usr/local/share/rcan/logos/` içine konan dosyayı
-   Hub otomatik yükler.
-5. **Xbox Cloud Gaming** Game Pass Ultimate ve desteklenen bölge ister.
-   Tarayıcı istemcisidir; Microsoft'un UWP uygulaması Linux'ta çalışmaz.
-6. **Proton-GE indirmesi** ilk kullanımda ağ ister ve sha512 ile doğrulanır;
-   bu build'de sabitlenmiş sürüm yoktur.
-7. **Ekran klavyesi yok.** Wi-Fi şifresi, prefix adı ve Proton etiketi
-   fiziksel klavye ile girilir.
-8. **Kurulum yalnız UEFI.** BIOS kurulum yolu (BIOS boot partition + syslinux
-   MBR) yoktur; canlı medya BIOS'ta açılır.
-9. **Rollback yalnız btrfs.** ext4 kurulumda snapshot/rollback yoktur.
+© 2026 RCAN Games. All rights reserved.
