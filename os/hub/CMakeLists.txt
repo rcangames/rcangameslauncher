@@ -87,3 +87,11 @@ install(DIRECTORY qml/ DESTINATION ${RCAN_QML_DIR}
 # Platform brand marks used by the Hub cards.
 install(DIRECTORY assets/logos/ DESTINATION share/rcan/logos
         FILES_MATCHING PATTERN "*.svg")
+
+# RCAN Games OS identity and editable cursor artwork. Cursor SVGs are source
+# artwork; they are not Xcursor binaries and are not activated as a desktop
+# pointer theme by this install rule.
+install(DIRECTORY assets/branding/ DESTINATION share/rcan/branding
+        FILES_MATCHING PATTERN "*.svg")
+install(DIRECTORY assets/cursors/ DESTINATION share/rcan/cursor-source
+        FILES_MATCHING PATTERN "*.svg" PATTERN "index.theme")

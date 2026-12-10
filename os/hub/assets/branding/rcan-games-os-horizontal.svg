@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="240" viewBox="0 0 1200 240">
+<defs>
+ <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".48" stop-color="#d9dee5"/><stop offset="1" stop-color="#78828e"/></linearGradient>
+ <filter id="glow" x="-30%" y="-50%" width="160%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="1200" height="240" rx="18" fill="#07090d"/>
+<g transform="translate(20 25)">
+ <path d="M20 120 Q42 22 152 14 Q212 9 252 38" fill="none" stroke="#12BDF2" stroke-width="7" stroke-linecap="round" filter="url(#glow)"/>
+ <text x="22" y="166" font-family="Arial,sans-serif" font-size="150" font-style="italic" font-weight="900" letter-spacing="-18" fill="url(#steel)">RG</text>
+</g>
+<path d="M300 34 V205" stroke="#68727e" stroke-width="2"/>
+<text x="350" y="112" font-family="Arial,sans-serif" font-size="76" font-style="italic" font-weight="800" fill="#f4f6f8">RCAN</text>
+<text x="565" y="112" font-family="Arial,sans-serif" font-size="76" font-style="italic" font-weight="800" fill="#12BDF2">GAMES</text>
+<text x="900" y="112" font-family="Arial,sans-serif" font-size="76" font-style="italic" font-weight="800" fill="#f4f6f8">OS</text>
+<text x="355" y="158" font-family="Arial,sans-serif" font-size="25" letter-spacing="7" fill="#c6cbd2">POWERING YOUR GAMING WORLD</text>
+<path d="M350 190 H1160" stroke="#343b45" stroke-width="2"/>
+<path d="M350 190 H620" stroke="#F02D3A" stroke-width="6"/>
+<path d="M620 190 H890" stroke="#F4C400" stroke-width="6"/>
+<path d="M890 190 H1160" stroke="#12BDF2" stroke-width="6"/>
+</svg>

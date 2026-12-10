@@ -191,37 +191,17 @@ Window {
             anchors.top: parent.top
             height: theme.px(110)
 
-            Row {
+            Image {
+                id: rcanBrand
                 anchors.left: parent.left
                 anchors.leftMargin: theme.margin
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: theme.px(14)
-
-                Text {
-                    text: "RCAN"
-                    color: theme.accent
-                    font.family: theme.fontFamily
-                    font.pixelSize: theme.px(34)
-                    font.bold: true
-                    font.letterSpacing: theme.px(2)
-                }
-                Text {
-                    text: "GAMES"
-                    color: theme.text
-                    font.family: theme.fontFamily
-                    font.pixelSize: theme.px(34)
-                    font.bold: true
-                    font.letterSpacing: theme.px(6)
-                }
-                Text {
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: theme.px(6)
-                    text: "OS"
-                    color: theme.textFaint
-                    font.family: theme.fontFamily
-                    font.pixelSize: theme.px(16)
-                    font.letterSpacing: theme.px(3)
-                }
+                width: theme.px(420)
+                height: theme.px(84)
+                source: "file:///usr/local/share/rcan/branding/rcan-games-os-horizontal.svg"
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+                smooth: true
             }
 
             Row {
