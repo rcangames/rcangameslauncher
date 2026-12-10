@@ -168,11 +168,7 @@ void UnifiedGamingController::refresh()
 
 void UnifiedGamingController::connectProvider(const QString &id)
 {
-    bool ok = false;
-    if (id == QStringLiteral("steam")) ok = true;
-    else if (id == QStringLiteral("epic")) ok = (clientPath(id).isEmpty() == false);
-    else if (id == QStringLiteral("gog")) ok = (clientPath(id).isEmpty() == false);
-    else if (id == QStringLiteral("xbox")) ok = (clientPath(id).isEmpty() == false);
+    const bool ok = !clientPath(id).isEmpty();
 
     if (ok) {
         m_connected[id] = true;
@@ -207,7 +203,7 @@ void UnifiedGamingController::launchGame(const QString &provider, const QString 
         emit message(QStringLiteral("Steam oyunu başlatılıyor: %1").arg(gameId));
         if (m_hub) m_hub->launchSteamApp(gameId);
     } else if (provider == QStringLiteral("epic") || provider == QStringLiteral("gog")) {
-        emit message(QStringLiteral("Heroic üzerinden başlatılıyor: %1").arg(gameId));
+        emit message(QStringLiteral("Heroic açılıyor; oyunu istemciden seçin: %1").arg(gameId));
         openProviderClient(provider);
     } else if (provider == QStringLiteral("xbox")) {
         emit message(QStringLiteral("Xbox istemcisi üzerinden başlatılıyor: %1").arg(gameId));

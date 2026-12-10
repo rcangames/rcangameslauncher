@@ -415,7 +415,12 @@ void HubController::addLocalExeGame(const QString &nameInput, const QString &pat
         setError(QStringLiteral("Oyun klasörü oluşturulamadı: %1").arg(allowedRootPath));
         return;
     }
-    const QFileInfo info(pathInput.trimmed());
+    QString requestedPath = pathInput.trimmed();
+    if (requestedPath == QStringLiteral("~"))
+        requestedPath = QDir::homePath();
+    else if (requestedPath.startsWith(QStringLiteral("~/")))
+        requestedPath = QDir::homePath() + requestedPath.mid(1);
+    const QFileInfo info(requestedPath);
     const QString canonical = info.canonicalFilePath();
     const QString allowedRoot = QFileInfo(allowedRootPath).canonicalFilePath();
     if (name.isEmpty() || name.size() > 48 || canonical.isEmpty()

@@ -134,7 +134,12 @@ Item {
                 }
                 MouseArea {
                     anchors.fill: parent
-                    onClicked: hub.launchStore("chromium-xcloud")
+                    onClicked: {
+                        if (screen.mode === "cloud")
+                            hub.launchStore("chromium-xcloud")
+                        else
+                            window.showToast("Remote Play istemcisi bu sürümde henüz entegre değil", true)
+                    }
                 }
             }
         }
