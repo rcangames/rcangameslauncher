@@ -73,7 +73,7 @@ jobs:
           set -e
           iso=$(ls -1 ./out/rcan-games-os-*.iso | head -n1)
           test -n "$iso"
-          ./os/scripts/verify-iso.sh "$iso"
+          bash ./os/scripts/verify-iso.sh "$iso"
 
       - name: Create SHA256
         run: |
