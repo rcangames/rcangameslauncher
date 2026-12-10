@@ -151,7 +151,7 @@ if [[ -f "${PROFILE_DIR}/profiledef.sh" ]]; then
         # paths (/etc/shadow, /root) are created by pacstrap.
         case "$path" in
             # Produced by os/scripts/build-hub.sh, never committed to git.
-            /usr/local/bin/rcan-hub|/usr/local/lib/rcan/rcan-helper|/usr/local/share/rcan/hub)
+            /usr/local/bin/rcan-hub|/usr/local/lib/rcan/rcan-helper|/usr/local/share/rcan/hub|/usr/local/share/rcan/logos|/usr/local/share/rcan/logos/steam.svg|/usr/local/share/rcan/logos/epic.svg|/usr/local/share/rcan/logos/gog.svg|/usr/local/share/rcan/logos/xbox.svg)
                 if [[ -e "${AIROOTFS}${path}" ]]; then
                     pass "file_permissions path exists (build artefact): ${path}"
                 else
