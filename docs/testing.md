@@ -12,7 +12,7 @@ komutunu, beklenen sonucunu ve **bu depo ortamında çalıştırılıp
 | Profil doğrulama | `./os/scripts/validate-profile.sh` | **OK** — 224 pass, 3 warning, 0 fail |
 | Shell sözdizimi | `bash -n` (tüm betikler) | **temiz** |
 | C++ derlemesi | `cmake --build` (Qt 6.4.2, SDL3 3.2.10) | **0 hata, 0 uyarı** (0.3.0: `compatcontroller` dahil) |
-| Hub'ı açma + ekran görüntüsü | offscreen + `grabWindow`, 1920×1080 | 6 ekran açıldı; carousel ve uyumluluk ekranı görüntülendi |
+| Hub'ı açma + ekran görüntüsü | `tools/hub-screenshots/run.sh` (offscreen + `grabWindow`, 1920×1080) | **OK** — 9 ekran + güç ve performans katmanı = 11 PNG; QML uyarısı/hatası yok (Qt 6.12.1, SDL3 3.4.22) |
 | `rcan-compat` prefix akışı | taklit kök (`PATH` içinde sahte `wine`/`wineboot`) | oluştur, listele, args, yedekle, geri yükle, sil çalıştı; `../escape` adı reddedildi; `--yes` olmadan silme/geri yükleme reddedildi |
 | Proton-GE doğrulama kapısı | `rcan-compat proton-install 'bad tag'` | reddedildi (geçersiz etiket) |
 | Mağaza kurulum kapısı | `rcan-compat store-install steam` | reddedildi (Steam ISO'dan gelir) |
@@ -25,6 +25,20 @@ komutunu, beklenen sonucunu ve **bu depo ortamında çalıştırılıp
 
 Modül 2'de bu testler gerçek bir hata buldu: tanı ekranı `gamescope.sh`'i source
 etmiyordu. Düzeltildi.
+
+## Hub arayüz görüntüleri
+
+`tools/hub-screenshots/` gerçek `Main.qml`'i gerçek denetleyicilerle yükler ve
+her ekranı 1920×1080 PNG olarak yazar (`screenshots/hub/`). Görüntüler mockup
+değildir; offscreen platform + yazılım çizimi kullanılır, GPU ve ekran gerekmez.
+
+```bash
+tools/hub-screenshots/run.sh            # out/hub-screenshots + out/logs
+```
+
+CI: `.github/workflows/hub-ui-test.yml` görüntüleri ve logları
+`hub-ui-screenshots` / `hub-ui-logs` artifact'ları olarak yükler. Bu iş akışı
+ISO derlemez.
 
 ## Çalıştırılmayanlar ve nedeni
 
@@ -74,7 +88,7 @@ etmiyordu. Düzeltildi.
 
 | # | Test | Durum | Not |
 |---|---|---|---|
-| 1 | Hub açılışı | **headless doğrulandı** | offscreen + yazılım render, 6 ekran |
+| 1 | Hub açılışı | **headless doğrulandı** | offscreen + yazılım render, 9 ekran + 2 katman |
 | 2 | Gamepad algılama | çalıştırılmadı | SDL3 kodu derlendi; cihaz yok |
 | 3 | Platform seçimi | **headless doğrulandı** | 4 kart, kırmızı çerçeve |
 | 4 | Yatay kaydırma sınırları | **kod düzeyinde** | `SnapOneItem`, döngü aritmetiği yok; canlı tuş testi yapılmadı |

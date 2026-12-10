@@ -1,0 +1,117 @@
+name: Hub UI screenshots
+
+# Captures every RCAN Games Hub screen from the real QML at 1920x1080.
+# Test only: builds no ISO and changes no OS image.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "tools/hub-screenshots/**"
+      - "os/hub/qml/**"
+      - ".github/workflows/hub-ui-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    name: Capture Hub screens
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Qt 6 and build tools
+        run: |
+          set -e
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build pkg-config \
+            qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools \
+            qml6-module-qtquick \
+            libfontconfig1 fonts-noto-core fonts-dejavu-core
+
+      - name: Build SDL3 (Ubuntu 24.04 has no SDL3 package)
+        run: |
+          set -e
+          curl -fsSL -o /tmp/SDL3.tar.gz \
+            https://github.com/libsdl-org/SDL/releases/download/release-3.2.10/SDL3-3.2.10.tar.gz
+          tar -xzf /tmp/SDL3.tar.gz -C /tmp
+          cmake -S /tmp/SDL3-3.2.10 -B /tmp/sdl3-build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX=/usr/local \
+            -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_SHARED=ON -DSDL_STATIC=OFF \
+            -DSDL_UNIX_CONSOLE_BUILD=ON
+          cmake --build /tmp/sdl3-build --parallel "$(nproc)"
+          sudo cmake --install /tmp/sdl3-build
+          sudo ldconfig
+          pkg-config --modversion sdl3
+
+      - name: Build Hub screenshot tool
+        run: |
+          set -e
+          cmake -S tools/hub-screenshots -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel "$(nproc)"
+
+      - name: Lint QML
+        run: |
+          mkdir -p artifacts/logs
+          set +e
+          qmllint os/hub/qml/*.qml > artifacts/logs/qmllint.log 2>&1
+          echo "qmllint exit: $?" >> artifacts/logs/qmllint.log
+          set -e
+          tail -20 artifacts/logs/qmllint.log
+
+      - name: Capture screens
+        run: |
+          set -e
+          mkdir -p artifacts/screenshots artifacts/logs
+          export QT_QPA_PLATFORM=offscreen
+          export QT_QUICK_BACKEND=software
+          export QT_ENABLE_HIGHDPI_SCALING=0
+          set +e
+          ./build/rcan-hub-screenshots artifacts/screenshots os/hub/qml \
+            2>&1 | tee artifacts/logs/hub-screenshots.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          exit "$rc"
+
+      - name: Verify captures
+        run: |
+          set -e
+          python3 - <<'EOF'
+          import glob, struct, sys
+          files = sorted(glob.glob("artifacts/screenshots/*.png"))
+          print(f"captures: {len(files)}")
+          bad = []
+          for path in files:
+              with open(path, "rb") as handle:
+                  head = handle.read(24)
+              width, height = struct.unpack(">II", head[16:24])
+              print(f"{path}: {width}x{height}")
+              if (width, height) != (1920, 1080):
+                  bad.append(path)
+          if len(files) != 11 or bad:
+              print(f"FAIL: {len(files)} files, wrong size: {bad}", file=sys.stderr)
+              sys.exit(1)
+          print("RESULT: OK")
+          EOF
+
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: hub-ui-screenshots
+          path: artifacts/screenshots/*.png
+          retention-days: 30
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hub-ui-logs
+          path: artifacts/logs/
+          retention-days: 30
+          if-no-files-found: warn
