@@ -139,7 +139,7 @@ void UnifiedGamingController::rebuildGames()
         QStringList candidateFiles = {
             flatpakHeroicConfig + QStringLiteral("/store/library.json"),
             flatpakHeroicConfig + QStringLiteral("/library.json"),
-            flatpakHeroicConfig + QStringLiteral("/store/library.json"),
+            heroicConfig + QStringLiteral("/store/library.json"),
             heroicConfig + QStringLiteral("/library.json"),
             QDir::homePath() + QStringLiteral("/.var/app/com.heroicgameslauncher.hgl/data/heroic/store/library.json"),
             QDir::homePath() + QStringLiteral("/.local/share/heroic/store/library.json")
