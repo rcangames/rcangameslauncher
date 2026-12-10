@@ -1,0 +1,54 @@
+name: Validate RCAN Games OS Hub and profile
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "os/**"
+      - ".github/workflows/validate-hub.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-validate:
+    name: Build Hub and validate ArchISO profile (no ISO)
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Initialize pacman keyring
+        run: |
+          set -e
+          pacman-key --init
+          pacman-key --populate archlinux
+
+      - name: Install Hub build and validation dependencies
+        run: |
+          set -e
+          pacman -Syu --noconfirm
+          pacman -S --needed --noconfirm \
+            base-devel cmake ninja pkgconf \
+            qt6-base qt6-declarative qt6-shadertools sdl3 \
+            shellcheck
+
+      - name: Build Hub into the profile
+        run: |
+          set -e
+          ./os/scripts/build-hub.sh
+
+      - name: Validate profile
+        run: |
+          set -e
+          ./os/scripts/validate-profile.sh
+
+      - name: ShellCheck project scripts
+        run: |
+          set -e
+          shellcheck os/scripts/*.sh
