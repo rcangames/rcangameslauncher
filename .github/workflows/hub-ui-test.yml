@@ -4,6 +4,12 @@ name: Hub UI screenshots
 # Test only: builds no ISO and changes no OS image.
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "tools/hub-screenshots/**"
+      - "os/hub/qml/**"
+      - ".github/workflows/hub-ui-test.yml"
   push:
     branches: [main]
     paths:
