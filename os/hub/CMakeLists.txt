@@ -83,3 +83,7 @@ install(TARGETS rcan-hub RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(TARGETS rcan-helper RUNTIME DESTINATION lib/rcan)
 install(DIRECTORY qml/ DESTINATION ${RCAN_QML_DIR}
         FILES_MATCHING PATTERN "*.qml" PATTERN "qmldir")
+
+# Platform brand marks used by the Hub cards.
+install(DIRECTORY assets/logos/ DESTINATION share/rcan/logos
+        FILES_MATCHING PATTERN "*.svg")
