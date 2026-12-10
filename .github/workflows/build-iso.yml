@@ -23,6 +23,9 @@ permissions:
 jobs:
   build-iso:
     name: Build and verify ISO
+    # A push can opt out of the image build when the head commit message holds
+    # "[skip iso]". Use it for pushes that only touch CI, tools or docs.
+    if: ${{ !contains(github.event.head_commit.message || '', '[skip iso]') }}
     runs-on: ubuntu-latest
     container:
       image: archlinux:latest
