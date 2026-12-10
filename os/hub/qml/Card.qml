@@ -12,6 +12,7 @@ Item {
     property string title: ""
     property string subtitle: ""
     property string glyph: ""
+    property url coverSource: ""
     property color accent: theme ? theme.accent : "#e31b23"
 
     signal activated()
@@ -75,9 +76,20 @@ Item {
             anchors.top: parent.top
             anchors.margins: card.theme ? card.theme.px(26) : 26
 
+            Image {
+                id: cover
+                anchors.fill: parent
+                source: card.coverSource
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                cache: true
+                visible: status === Image.Ready
+            }
+
             Text {
                 anchors.centerIn: parent
                 text: card.glyph
+                visible: cover.status !== Image.Ready
                 color: card.focused ? "#0a0a0c" : (card.theme ? card.theme.text : "#f4f4f7")
                 font.family: card.theme ? card.theme.fontFamily : "Noto Sans"
                 font.pixelSize: card.theme ? card.theme.px(34) : 34
