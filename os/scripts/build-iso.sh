@@ -136,11 +136,12 @@ else
     log "isoinfo not installed (pacman -S cdrtools); label not verified"
 fi
 
-# Read the ISO directory listing once. Do not pipe isoinfo directly into
-# grep -q: with pipefail enabled, grep may exit early and make isoinfo's
-# SIGPIPE look like a failed match even when the requested path exists.
+# Use Rock Ridge names: plain ISO9660 listings shorten names to 8.3 aliases
+# (for example VMLINUZ_LINUX.;1), which are not the real boot-file paths.
+# Capture the listing before grep so pipefail cannot turn grep's early exit
+# into a false failure from isoinfo receiving SIGPIPE.
 if command -v isoinfo >/dev/null 2>&1; then
-    iso_contents="$(isoinfo -f -i "$iso" 2>/dev/null)" || die "could not read ISO directory listing"
+    iso_contents="$(isoinfo -R -f -i "$iso" 2>/dev/null)" || die "could not read Rock Ridge ISO directory listing"
     iso_contains() {
         local needle="$1"
         grep -qiF -- "$needle" <<< "$iso_contents"
@@ -149,14 +150,14 @@ if command -v isoinfo >/dev/null 2>&1; then
     if iso_contains "/rcan/boot/x86_64/vmlinuz-linux"; then
         log "kernel present inside ISO: yes"
     else
-        log "ISO directory listing (first 120 entries) for diagnosis:"
+        log "Rock Ridge ISO directory listing (first 120 entries) for diagnosis:"
         printf '%s\n' "$iso_contents" | sed -n '1,120p' >&2
         die "kernel not found inside the ISO (broken profile)"
     fi
     if iso_contains "/rcan/x86_64/airootfs.sfs"; then
         log "airootfs.sfs present inside ISO: yes"
     else
-        die "airootfs.sfs not found inside the ISO (broken profile)"
+        die "airootfs.sfs not found inside the ISO"
     fi
 fi
 
