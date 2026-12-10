@@ -48,7 +48,7 @@ public:
     Q_INVOKABLE void launchSteamApp(const QString &appId);
     Q_INVOKABLE void launchBrowser(const QString &url);
     Q_INVOKABLE void refreshLocalExeGames();
-    Q_INVOKABLE void addLocalExeGame(const QString &name, const QString &path);
+    Q_INVOKABLE void addLocalExeGame(const QString &name, const QString &path, const QString &prefix);
     Q_INVOKABLE void removeLocalExeGame(const QString &id);
     Q_INVOKABLE void launchLocalExeGame(const QString &id);
     Q_INVOKABLE void launchRecent(int index);

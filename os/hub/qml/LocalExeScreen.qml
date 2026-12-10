@@ -8,6 +8,7 @@ Item {
     property var window
     property string gameName: ""
     property string gamePath: ""
+    property string prefixName: "system"
 
     onVisibleChanged: if (visible) nameField.forceActiveFocus()
 
@@ -81,6 +82,25 @@ Item {
                         font: pathField.font
                     }
                 }
+                TextInput {
+                    id: prefixField
+                    width: parent.width
+                    height: theme.px(30)
+                    text: screen.prefixName
+                    onTextChanged: screen.prefixName = text
+                    color: theme.text
+                    font.family: theme.fontFamily
+                    font.pixelSize: theme.hintSize
+                    clip: true
+                    Text {
+                        anchors.fill: parent
+                        text: "Prefix: system veya Uyumluluk ekranındaki ad"
+                        color: theme.textFaint
+                        visible: !prefixField.text && !prefixField.activeFocus
+                        verticalAlignment: Text.AlignVCenter
+                        font: prefixField.font
+                    }
+                }
                 Rectangle {
                     width: theme.px(190)
                     height: theme.px(42)
@@ -97,11 +117,13 @@ Item {
                     MouseArea {
                         anchors.fill: parent
                         onClicked: {
-                            hub.addLocalExeGame(screen.gameName, screen.gamePath)
+                            hub.addLocalExeGame(screen.gameName, screen.gamePath, screen.prefixName)
                             screen.gameName = ""
                             screen.gamePath = ""
                             nameField.text = ""
                             pathField.text = ""
+                            screen.prefixName = "system"
+                            prefixField.text = "system"
                         }
                     }
                 }
@@ -145,6 +167,12 @@ Item {
                             font.bold: true
                             elide: Text.ElideRight
                             width: parent.width
+                        }
+                        Text {
+                            text: "Uyumluluk: " + (modelData.prefix || "system")
+                            color: theme.brandYellow
+                            font.family: theme.fontFamily
+                            font.pixelSize: theme.hintSize
                         }
                         Text {
                             text: modelData.path

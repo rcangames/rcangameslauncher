@@ -407,7 +407,7 @@ void HubController::refreshLocalExeGames()
     emit localExeGamesChanged();
 }
 
-void HubController::addLocalExeGame(const QString &nameInput, const QString &pathInput)
+void HubController::addLocalExeGame(const QString &nameInput, const QString &pathInput, const QString &prefixInput)
 {
     const QString name = nameInput.trimmed();
     const QString allowedRootPath = QDir::homePath() + QStringLiteral("/Games/RCAN");
@@ -444,6 +444,8 @@ void HubController::addLocalExeGame(const QString &nameInput, const QString &pat
     entry.insert(QStringLiteral("id"), id);
     entry.insert(QStringLiteral("name"), name);
     entry.insert(QStringLiteral("path"), canonical);
+    entry.insert(QStringLiteral("prefix"), prefixInput.trimmed().isEmpty()
+                       ? QStringLiteral("system") : prefixInput.trimmed());
     m_localExeGames.append(entry);
     QSettings settings(QStringLiteral("RCAN Games"), QStringLiteral("Local EXE Games"));
     settings.setValue(QStringLiteral("games"), m_localExeGames);
@@ -479,10 +481,17 @@ void HubController::launchLocalExeGame(const QString &id)
             setError(QStringLiteral("EXE yolu artık güvenli oyun klasörünün içinde değil"));
             return;
         }
-        const bool started = QProcess::startDetached(
-            QStringLiteral("/usr/local/bin/rcan-sandbox"),
-            {QStringLiteral("--profile"), QStringLiteral("game"), QStringLiteral("--"),
-             QStringLiteral("/usr/bin/wine"), path});
+        const QString prefix = entry.value(QStringLiteral("prefix"), QStringLiteral("system")).toString();
+        QStringList command;
+        if (prefix == QStringLiteral("system")) {
+            command = {QStringLiteral("/usr/bin/wine"), path};
+        } else {
+            command = {QStringLiteral("/usr/local/bin/rcan-compat"),
+                       QStringLiteral("run"), prefix, path};
+        }
+        QStringList args = {QStringLiteral("--profile"), QStringLiteral("game"), QStringLiteral("--")};
+        args += command;
+        const bool started = QProcess::startDetached(QStringLiteral("/usr/local/bin/rcan-sandbox"), args);
         if (!started)
             setError(QStringLiteral("Oyun Wine sandbox içinde başlatılamadı"));
         else
