@@ -29,7 +29,7 @@ linux-firmware-other
 amd-ucode
 intel-ucode
 mkinitcpio
-archiso
+mkinitcpio-archiso
 systemd
 systemd-sysvcompat
 systemd-resolvconf
