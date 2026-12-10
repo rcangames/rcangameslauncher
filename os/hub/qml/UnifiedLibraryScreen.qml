@@ -25,7 +25,7 @@ Item {
             out = out.filter(g => g.provider === provider)
         if (filter === "installed") out = out.filter(g => g.installed)
         else if (filter === "missing") out = out.filter(g => !g.installed)
-        else if (filter === "updates") out = out.filter(g => g.update)
+        else if (filter === "recent") out = out.filter(g => g.recent)
         else if (filter === "favorites") out = out.filter(g => g.favorite)
         return out
     }
@@ -110,7 +110,7 @@ Item {
                     { "id": "all", "label": "Tümü" },
                     { "id": "installed", "label": "Yüklü" },
                     { "id": "missing", "label": "Yüklü değil" },
-                    { "id": "updates", "label": "Güncelleme" },
+                    { "id": "recent", "label": "Son Oynanan" },
                     { "id": "favorites", "label": "Favoriler" }
                 ]
 
@@ -162,9 +162,35 @@ Item {
                         focused: GridView.isCurrentItem
                         available: modelData.installed
                         title: modelData.title
+                        coverSource: modelData.provider === "steam"
+                                     ? "https://cdn.cloudflare.steamstatic.com/steam/apps/" + modelData.gameId + "/library_600x900.jpg"
+                                     : ""
                         subtitle: modelData.provider.toUpperCase()
                         glyph: modelData.provider.substring(0, 2).toUpperCase()
                         onActivated: unified.launchGame(modelData.provider, modelData.gameId)
+                    }
+
+                    Rectangle {
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.rightMargin: theme.px(12)
+                        anchors.topMargin: theme.px(12)
+                        width: theme.px(38)
+                        height: theme.px(38)
+                        radius: width / 2
+                        color: theme.surfaceRaised
+                        border.color: modelData.favorite ? theme.brandYellow : theme.divider
+                        z: 3
+                        Text {
+                            anchors.centerIn: parent
+                            text: modelData.favorite ? "★" : "☆"
+                            color: modelData.favorite ? theme.brandYellow : theme.textDim
+                            font.pixelSize: theme.px(23)
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: unified.toggleFavorite(modelData.provider, modelData.gameId)
+                        }
                     }
                 }
 

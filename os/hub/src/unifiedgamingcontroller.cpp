@@ -107,7 +107,8 @@ void UnifiedGamingController::rebuildGames()
             m[QStringLiteral("provider")] = QStringLiteral("steam");
             m[QStringLiteral("installed")] = true;
             m[QStringLiteral("recent")] = false;
-            m[QStringLiteral("favorite")] = false;
+            m[QStringLiteral("favorite")] = m_settings.value(
+                QStringLiteral("favorites/steam/") + g.value(QStringLiteral("appId")).toString(), false).toBool();
             m[QStringLiteral("update")] = false;
             m_games.append(m);
         }
@@ -148,7 +149,9 @@ void UnifiedGamingController::rebuildGames()
                 m[QStringLiteral("provider")] = provider;
                 m[QStringLiteral("installed")] = g.value(QStringLiteral("isInstalled")).toBool(false);
                 m[QStringLiteral("recent")] = false;
-                m[QStringLiteral("favorite")] = false;
+                m[QStringLiteral("favorite")] = m_settings.value(
+                    QStringLiteral("favorites/") + provider + QLatin1Char('/') +
+                    g.value(QStringLiteral("appName")).toString(), false).toBool();
                 m[QStringLiteral("update")] = false;
                 m_games.append(m);
             }
@@ -195,6 +198,18 @@ void UnifiedGamingController::disconnectProvider(const QString &id)
 bool UnifiedGamingController::isConnected(const QString &id) const
 {
     return m_connected.value(id, false);
+}
+
+void UnifiedGamingController::toggleFavorite(const QString &provider, const QString &gameId)
+{
+    if (gameId.isEmpty() || (provider != QStringLiteral("steam")
+        && provider != QStringLiteral("epic") && provider != QStringLiteral("gog")))
+        return;
+    const QString key = QStringLiteral("favorites/") + provider + QLatin1Char('/') + gameId;
+    const bool next = !m_settings.value(key, false).toBool();
+    m_settings.setValue(key, next);
+    m_settings.sync();
+    rebuildGames();
 }
 
 void UnifiedGamingController::launchGame(const QString &provider, const QString &gameId)
