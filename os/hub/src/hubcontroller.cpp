@@ -423,10 +423,14 @@ void HubController::addLocalExeGame(const QString &nameInput, const QString &pat
     const QFileInfo info(requestedPath);
     const QString canonical = info.canonicalFilePath();
     const QString allowedRoot = QFileInfo(allowedRootPath).canonicalFilePath();
+    const QString prefixName = prefixInput.trimmed().isEmpty()
+        ? QStringLiteral("system") : prefixInput.trimmed();
+    static const QRegularExpression validPrefix(QStringLiteral("^[a-z0-9_-]{1,32}$"));
     if (name.isEmpty() || name.size() > 48 || canonical.isEmpty()
         || !info.isFile() || info.suffix().compare(QStringLiteral("exe"), Qt::CaseInsensitive) != 0
         || allowedRoot.isEmpty()
-        || !(canonical == allowedRoot || canonical.startsWith(allowedRoot + QLatin1Char('/')))) {
+        || !(canonical == allowedRoot || canonical.startsWith(allowedRoot + QLatin1Char('/')))
+        || (prefixName != QStringLiteral("system") && !validPrefix.match(prefixName).hasMatch())) {
         setError(QStringLiteral("Yalnızca ~/Games/RCAN içindeki mevcut .exe dosyaları eklenebilir"));
         return;
     }
@@ -444,8 +448,7 @@ void HubController::addLocalExeGame(const QString &nameInput, const QString &pat
     entry.insert(QStringLiteral("id"), id);
     entry.insert(QStringLiteral("name"), name);
     entry.insert(QStringLiteral("path"), canonical);
-    entry.insert(QStringLiteral("prefix"), prefixInput.trimmed().isEmpty()
-                       ? QStringLiteral("system") : prefixInput.trimmed());
+    entry.insert(QStringLiteral("prefix"), prefixName);
     m_localExeGames.append(entry);
     QSettings settings(QStringLiteral("RCAN Games"), QStringLiteral("Local EXE Games"));
     settings.setValue(QStringLiteral("games"), m_localExeGames);
@@ -490,6 +493,10 @@ void HubController::launchLocalExeGame(const QString &id)
             const QString dataHome = qEnvironmentVariable(
                 "XDG_DATA_HOME", QDir::homePath() + QStringLiteral("/.local/share"));
             const QString winePrefix = dataHome + QStringLiteral("/rcan/exe-prefixes/") + id;
+            if (!QDir().mkpath(winePrefix)) {
+                setError(QStringLiteral("Wine prefix klasörü oluşturulamadı"));
+                return;
+            }
             command = {QStringLiteral("/usr/bin/env"),
                        QStringLiteral("WINEPREFIX=") + winePrefix,
                        QStringLiteral("/usr/bin/wine"), path};
