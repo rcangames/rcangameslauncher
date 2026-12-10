@@ -9,6 +9,8 @@ on:
     paths:
       - "tools/hub-screenshots/**"
       - "os/hub/qml/**"
+      - "os/hub/CMakeLists.txt"
+      - "os/hub/assets/logos/**"
       - ".github/workflows/hub-ui-test.yml"
   push:
     branches: [main]
