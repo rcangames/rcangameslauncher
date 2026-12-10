@@ -26,7 +26,7 @@ Item {
                 font.bold: true
             }
             Text {
-                text: "Kendi Windows oyunlarını güvenli oyun klasöründen ekle ve Wine ile başlat."
+                text: "Windows EXE dosyalarını güvenli oyun klasöründen ekle; Wine veya mevcut Proton prefix ile başlat."
                 color: theme.textDim
                 font.family: theme.fontFamily
                 font.pixelSize: theme.smallSize
@@ -35,7 +35,7 @@ Item {
 
         Rectangle {
             width: parent.width
-            height: theme.px(178)
+            height: theme.px(238)
             radius: theme.radius
             color: theme.surface
             border.color: theme.divider
