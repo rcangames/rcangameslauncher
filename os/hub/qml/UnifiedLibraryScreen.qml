@@ -58,6 +58,12 @@ Item {
                     font.family: theme.fontFamily
                     font.pixelSize: theme.smallSize
                 }
+                Text {
+                    text: "Sağlayıcı seçimi istemciyi açar; hesap girişi ayrıca yapılır."
+                    color: theme.textFaint
+                    font.family: theme.fontFamily
+                    font.pixelSize: theme.hintSize
+                }
             }
 
             // Provider chips
