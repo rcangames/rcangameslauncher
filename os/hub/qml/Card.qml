@@ -13,7 +13,7 @@ Item {
     property string subtitle: ""
     property string glyph: ""
     property url coverSource: ""
-    property color accent: theme ? theme.accent : "#e31b23"
+    property color accent: theme ? theme.accent : "#12BDF2"
 
     signal activated()
 
@@ -120,7 +120,7 @@ Item {
                 width: parent.width
                 text: card.subtitle
                 color: card.focused
-                       ? (card.theme ? card.theme.accent : "#e31b23")
+                       ? (card.theme ? card.theme.accent : "#12BDF2")
                        : (card.theme ? card.theme.textDim : "#9c9caa")
                 font.family: card.theme ? card.theme.fontFamily : "Noto Sans"
                 font.pixelSize: card.theme ? card.theme.px(18) : 18

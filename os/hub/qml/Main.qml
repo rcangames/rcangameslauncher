@@ -204,6 +204,18 @@ Window {
                 smooth: true
             }
 
+            // Keep the brand legible on installations where SVG image loading
+            // is unavailable; the fallback still follows the official palette.
+            Row {
+                anchors.left: rcanBrand.left
+                anchors.verticalCenter: rcanBrand.verticalCenter
+                spacing: theme.px(8)
+                visible: rcanBrand.status !== Image.Ready
+                Text { text: "RCAN"; color: theme.text; font.pixelSize: theme.px(34); font.bold: true; font.italic: true }
+                Text { text: "GAMES"; color: theme.brandBlue; font.pixelSize: theme.px(34); font.bold: true; font.italic: true }
+                Text { text: "OS"; color: theme.text; font.pixelSize: theme.px(34); font.bold: true; font.italic: true }
+            }
+
             Row {
                 anchors.right: parent.right
                 anchors.rightMargin: theme.margin
@@ -259,14 +271,18 @@ Window {
                 }
             }
 
-            Rectangle {
+            // Three-colour brand rule carried through the shell chrome.
+            Row {
                 anchors.bottom: parent.bottom
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.leftMargin: theme.margin
                 anchors.rightMargin: theme.margin
-                height: 1
-                color: theme.divider
+                height: theme.px(3)
+                spacing: 0
+                Rectangle { width: parent.width / 3; height: parent.height; color: theme.brandRed }
+                Rectangle { width: parent.width / 3; height: parent.height; color: theme.brandYellow }
+                Rectangle { width: parent.width - (parent.width / 3) * 2; height: parent.height; color: theme.brandBlue }
             }
         }
 
@@ -301,6 +317,16 @@ Window {
                         color: window.screenIndex === index ? theme.surfaceFocus : "transparent"
                         border.width: window.screenIndex === index ? 2 : 0
                         border.color: theme.accent
+
+                        Rectangle {
+                            width: theme.px(5)
+                            height: parent.height * 0.58
+                            radius: width / 2
+                            anchors.left: parent.left
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: theme.brandYellow
+                            visible: window.screenIndex === navItem.index
+                        }
 
                         Text {
                             anchors.left: parent.left

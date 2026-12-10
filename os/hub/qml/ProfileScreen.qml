@@ -63,7 +63,13 @@ Item {
                         width: theme.px(96)
                         height: theme.px(96)
                         radius: theme.px(48)
-                        color: theme.accent
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: theme.brandBlue }
+                            GradientStop { position: 0.52; color: theme.brandYellow }
+                            GradientStop { position: 1.0; color: theme.brandRed }
+                        }
+                        border.width: theme.px(2)
+                        border.color: theme.text
                         Text {
                             anchors.centerIn: parent
                             text: screen.avatarGlyph

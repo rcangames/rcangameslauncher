@@ -46,13 +46,12 @@ Item {
                 anchors.bottom: parent.bottom
                 spacing: theme.px(4)
 
-                Text {
-                    text: "RCAN GAMES  /  OYUN MERKEZİ"
-                    color: theme.accent
-                    font.family: theme.fontFamily
-                    font.pixelSize: theme.hintSize
-                    font.bold: true
-                    font.letterSpacing: theme.px(2)
+                Row {
+                    spacing: theme.px(7)
+                    Text { text: "RCAN"; color: theme.text; font.family: theme.fontFamily; font.pixelSize: theme.hintSize; font.bold: true; font.letterSpacing: theme.px(1) }
+                    Text { text: "GAMES"; color: theme.brandBlue; font.family: theme.fontFamily; font.pixelSize: theme.hintSize; font.bold: true; font.letterSpacing: theme.px(1) }
+                    Text { text: "/"; color: theme.textFaint; font.family: theme.fontFamily; font.pixelSize: theme.hintSize }
+                    Text { text: "OYUN MERKEZİ"; color: theme.brandYellow; font.family: theme.fontFamily; font.pixelSize: theme.hintSize; font.bold: true; font.letterSpacing: theme.px(1) }
                 }
 
                 Text {
