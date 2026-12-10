@@ -539,12 +539,20 @@ void HubController::launchRecent(int index)
 {
     if (index < 0 || index >= m_recent.size())
         return;
+
     const QVariantMap entry = m_recent.at(index).toMap();
+    const QString id = entry.value(QStringLiteral("id")).toString();
     const QString appId = entry.value(QStringLiteral("appId")).toString();
-    if (!appId.isEmpty())
+
+    // appId is provider-specific: a Steam numeric ID, but a normalized URL
+    // for browser history. Route by the recorded launcher ID before reading it.
+    if (id == QStringLiteral("steam")) {
         launchSteamApp(appId);
-    else
-        launchStore(entry.value(QStringLiteral("id")).toString());
+    } else if (id == QStringLiteral("chromium-browser")) {
+        launchBrowser(appId);
+    } else {
+        launchStore(id);
+    }
 }
 
 void HubController::startChild(const QStringList &arguments, const QString &label)
