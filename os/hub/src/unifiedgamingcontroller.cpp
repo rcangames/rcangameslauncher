@@ -9,11 +9,16 @@
 #include <QJsonObject>
 #include <QDir>
 #include <QFile>
+#include <QSet>
 
 UnifiedGamingController::UnifiedGamingController(HubController *hub, QObject *parent)
     : QObject(parent), m_hub(hub), m_settings(QStringLiteral("RCAN"), QStringLiteral("UnifiedGaming"))
 {
     loadAccounts();
+    if (m_hub) {
+        connect(m_hub, &HubController::recentChanged,
+                this, &UnifiedGamingController::rebuildGames);
+    }
     rebuildProviders();
     rebuildGames();
 }
@@ -96,6 +101,17 @@ void UnifiedGamingController::rebuildProviders()
 void UnifiedGamingController::rebuildGames()
 {
     m_games.clear();
+    QSet<QString> recentSteamIds;
+    if (m_hub) {
+        for (const QVariant &recentValue : m_hub->recent()) {
+            const QVariantMap recent = recentValue.toMap();
+            if (recent.value(QStringLiteral("id")).toString() == QStringLiteral("steam")) {
+                const QString recentId = recent.value(QStringLiteral("appId")).toString();
+                if (!recentId.isEmpty())
+                    recentSteamIds.insert(recentId);
+            }
+        }
+    }
     // Steam
     if (m_connected.value(QStringLiteral("steam"), false) && m_hub) {
         const QVariantList list = m_hub->steamGames();
@@ -106,7 +122,7 @@ void UnifiedGamingController::rebuildGames()
             m[QStringLiteral("gameId")] = g.value(QStringLiteral("appId"));
             m[QStringLiteral("provider")] = QStringLiteral("steam");
             m[QStringLiteral("installed")] = true;
-            m[QStringLiteral("recent")] = false;
+            m[QStringLiteral("recent")] = recentSteamIds.contains(g.value(QStringLiteral("appId")).toString());
             m[QStringLiteral("favorite")] = m_settings.value(
                 QStringLiteral("favorites/steam/") + g.value(QStringLiteral("appId")).toString(), false).toBool();
             m[QStringLiteral("update")] = false;
