@@ -11,6 +11,8 @@
 #include <QRegularExpression>
 #include <QStandardPaths>
 #include <QTimer>
+#include <QSettings>
+#include <QCryptographicHash>
 
 #include <memory>
 #include <utility>
@@ -31,6 +33,7 @@ HubController::HubController(QObject *parent)
         checkAvailability();
         loadRecent();
         loadSteamLibrary();
+        refreshLocalExeGames();
     });
 
     // Steam writes appmanifest files while it runs; refresh the library when
@@ -385,6 +388,97 @@ void HubController::launchSteamApp(const QString &appId)
 
     recordRecent(QStringLiteral("steam"), title, appId);
     startChild({QStringLiteral("steam"), QStringLiteral("-applaunch"), appId}, title);
+}
+
+void HubController::refreshLocalExeGames()
+{
+    QSettings settings(QStringLiteral("RCAN Games"), QStringLiteral("Local EXE Games"));
+    const QVariantList saved = settings.value(QStringLiteral("games")).toList();
+    QVariantList valid;
+    for (const QVariant &value : saved) {
+        const QVariantMap entry = value.toMap();
+        const QString path = entry.value(QStringLiteral("path")).toString();
+        const QFileInfo info(path);
+        if (info.isFile() && info.suffix().compare(QStringLiteral("exe"), Qt::CaseInsensitive) == 0)
+            valid.append(entry);
+    }
+    m_localExeGames = valid;
+    emit localExeGamesChanged();
+}
+
+void HubController::addLocalExeGame(const QString &nameInput, const QString &pathInput)
+{
+    const QString name = nameInput.trimmed();
+    const QFileInfo info(pathInput.trimmed());
+    const QString canonical = info.canonicalFilePath();
+    const QString allowedRoot = QFileInfo(QDir::homePath() + QStringLiteral("/Games/RCAN")).canonicalFilePath();
+    if (name.isEmpty() || name.size() > 48 || canonical.isEmpty()
+        || !info.isFile() || info.suffix().compare(QStringLiteral("exe"), Qt::CaseInsensitive) != 0
+        || allowedRoot.isEmpty()
+        || !(canonical == allowedRoot || canonical.startsWith(allowedRoot + QLatin1Char('/')))) {
+        setError(QStringLiteral("Yalnızca ~/Games/RCAN içindeki mevcut .exe dosyaları eklenebilir"));
+        return;
+    }
+
+    const QString id = QString::fromLatin1(QCryptographicHash::hash(
+        canonical.toUtf8(), QCryptographicHash::Sha256).toHex().left(16));
+    for (const QVariant &value : std::as_const(m_localExeGames)) {
+        if (value.toMap().value(QStringLiteral("id")).toString() == id) {
+            setError(QStringLiteral("Bu EXE zaten oyun listesinde"));
+            return;
+        }
+    }
+
+    QVariantMap entry;
+    entry.insert(QStringLiteral("id"), id);
+    entry.insert(QStringLiteral("name"), name);
+    entry.insert(QStringLiteral("path"), canonical);
+    m_localExeGames.append(entry);
+    QSettings settings(QStringLiteral("RCAN Games"), QStringLiteral("Local EXE Games"));
+    settings.setValue(QStringLiteral("games"), m_localExeGames);
+    settings.sync();
+    emit localExeGamesChanged();
+    setError(QString());
+    setStatus(QStringLiteral("%1 oyun listesine eklendi").arg(name));
+}
+
+void HubController::removeLocalExeGame(const QString &id)
+{
+    QVariantList kept;
+    for (const QVariant &value : std::as_const(m_localExeGames)) {
+        if (value.toMap().value(QStringLiteral("id")).toString() != id)
+            kept.append(value);
+    }
+    m_localExeGames = kept;
+    QSettings settings(QStringLiteral("RCAN Games"), QStringLiteral("Local EXE Games"));
+    settings.setValue(QStringLiteral("games"), m_localExeGames);
+    settings.sync();
+    emit localExeGamesChanged();
+}
+
+void HubController::launchLocalExeGame(const QString &id)
+{
+    for (const QVariant &value : std::as_const(m_localExeGames)) {
+        const QVariantMap entry = value.toMap();
+        if (entry.value(QStringLiteral("id")).toString() != id)
+            continue;
+        const QString path = QFileInfo(entry.value(QStringLiteral("path")).toString()).canonicalFilePath();
+        const QString root = QFileInfo(QDir::homePath() + QStringLiteral("/Games/RCAN")).canonicalFilePath();
+        if (path.isEmpty() || root.isEmpty() || !path.startsWith(root + QLatin1Char('/'))) {
+            setError(QStringLiteral("EXE yolu artık güvenli oyun klasörünün içinde değil"));
+            return;
+        }
+        const bool started = QProcess::startDetached(
+            QStringLiteral("/usr/local/bin/rcan-sandbox"),
+            {QStringLiteral("--profile"), QStringLiteral("game"), QStringLiteral("--"),
+             QStringLiteral("/usr/bin/wine"), path});
+        if (!started)
+            setError(QStringLiteral("Oyun Wine sandbox içinde başlatılamadı"));
+        else
+            setStatus(QStringLiteral("%1 başlatıldı").arg(entry.value(QStringLiteral("name")).toString()));
+        return;
+    }
+    setError(QStringLiteral("Oyun kaydı bulunamadı"));
 }
 
 void HubController::launchBrowser(const QString &input)

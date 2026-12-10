@@ -20,6 +20,7 @@ class HubController : public QObject
     Q_PROPERTY(QVariantList stores READ stores NOTIFY storesChanged)
     Q_PROPERTY(QVariantList recent READ recent NOTIFY recentChanged)
     Q_PROPERTY(QVariantList steamGames READ steamGames NOTIFY steamGamesChanged)
+    Q_PROPERTY(QVariantList localExeGames READ localExeGames NOTIFY localExeGamesChanged)
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
     Q_PROPERTY(bool childRunning READ childRunning NOTIFY childRunningChanged)
     Q_PROPERTY(QString activeStore READ activeStore NOTIFY activeStoreChanged)
@@ -33,6 +34,7 @@ public:
     QVariantList stores() const { return m_stores; }
     QVariantList recent() const { return m_recent; }
     QVariantList steamGames() const { return m_steamGames; }
+    QVariantList localExeGames() const { return m_localExeGames; }
     bool busy() const { return m_busy; }
     bool childRunning() const { return m_child != nullptr; }
     QString activeStore() const { return m_activeStore; }
@@ -45,6 +47,10 @@ public:
     Q_INVOKABLE void launchStore(const QString &storeId);
     Q_INVOKABLE void launchSteamApp(const QString &appId);
     Q_INVOKABLE void launchBrowser(const QString &url);
+    Q_INVOKABLE void refreshLocalExeGames();
+    Q_INVOKABLE void addLocalExeGame(const QString &name, const QString &path);
+    Q_INVOKABLE void removeLocalExeGame(const QString &id);
+    Q_INVOKABLE void launchLocalExeGame(const QString &id);
     Q_INVOKABLE void launchRecent(int index);
     Q_INVOKABLE void stopChild();
 
@@ -52,6 +58,7 @@ signals:
     void storesChanged();
     void recentChanged();
     void steamGamesChanged();
+    void localExeGamesChanged();
     void busyChanged();
     void childRunningChanged();
     void activeStoreChanged();
@@ -87,6 +94,7 @@ private:
     QVariantList m_stores;
     QVariantList m_recent;
     QVariantList m_steamGames;
+    QVariantList m_localExeGames;
     QProcess *m_checkProcess = nullptr;
     QProcess *m_child = nullptr;
     int m_checkIndex = 0;

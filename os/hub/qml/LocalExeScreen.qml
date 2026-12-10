@@ -1,0 +1,177 @@
+import QtQuick
+
+// Local Windows EXE manager. Files are deliberately restricted to
+// ~/Games/RCAN and run under Wine inside the game bubblewrap profile.
+Item {
+    id: screen
+    property Theme theme
+    property var window
+    property string gameName: ""
+    property string gamePath: ""
+
+    onVisibleChanged: if (visible) nameField.forceActiveFocus()
+
+    Column {
+        anchors.fill: parent
+        spacing: theme.px(18)
+
+        Column {
+            spacing: theme.px(5)
+            Text {
+                text: "EXE Oyun Yöneticisi"
+                color: theme.text
+                font.family: theme.fontFamily
+                font.pixelSize: theme.displaySize
+                font.bold: true
+            }
+            Text {
+                text: "Kendi Windows oyunlarını güvenli oyun klasöründen ekle ve Wine ile başlat."
+                color: theme.textDim
+                font.family: theme.fontFamily
+                font.pixelSize: theme.smallSize
+            }
+        }
+
+        Rectangle {
+            width: parent.width
+            height: theme.px(178)
+            radius: theme.radius
+            color: theme.surface
+            border.color: theme.divider
+            Column {
+                anchors.fill: parent
+                anchors.margins: theme.px(18)
+                spacing: theme.px(10)
+                TextInput {
+                    id: nameField
+                    width: parent.width
+                    height: theme.px(38)
+                    text: screen.gameName
+                    onTextChanged: screen.gameName = text
+                    color: theme.text
+                    font.family: theme.fontFamily
+                    font.pixelSize: theme.smallSize
+                    clip: true
+                    Text {
+                        anchors.fill: parent
+                        text: "Oyun adı"
+                        color: theme.textFaint
+                        visible: !nameField.text && !nameField.activeFocus
+                        verticalAlignment: Text.AlignVCenter
+                        font: nameField.font
+                    }
+                }
+                Rectangle { width: parent.width; height: 1; color: theme.divider }
+                TextInput {
+                    id: pathField
+                    width: parent.width
+                    height: theme.px(38)
+                    text: screen.gamePath
+                    onTextChanged: screen.gamePath = text
+                    color: theme.text
+                    font.family: theme.monoFamily
+                    font.pixelSize: theme.hintSize
+                    clip: true
+                    Text {
+                        anchors.fill: parent
+                        text: "~/Games/RCAN/oyun.exe yolu"
+                        color: theme.textFaint
+                        visible: !pathField.text && !pathField.activeFocus
+                        verticalAlignment: Text.AlignVCenter
+                        font: pathField.font
+                    }
+                }
+                Rectangle {
+                    width: theme.px(190)
+                    height: theme.px(42)
+                    radius: theme.radiusSmall
+                    color: theme.brandBlue
+                    Text {
+                        anchors.centerIn: parent
+                        text: "Oyunu ekle"
+                        color: theme.bg
+                        font.family: theme.fontFamily
+                        font.pixelSize: theme.smallSize
+                        font.bold: true
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: {
+                            hub.addLocalExeGame(screen.gameName, screen.gamePath)
+                            screen.gameName = ""
+                            screen.gamePath = ""
+                            nameField.text = ""
+                            pathField.text = ""
+                        }
+                    }
+                }
+            }
+        }
+
+        Text {
+            text: "Eklenen oyunlar · " + hub.localExeGames.length
+            color: theme.textDim
+            font.family: theme.fontFamily
+            font.pixelSize: theme.smallSize
+            font.bold: true
+        }
+
+        ListView {
+            width: parent.width
+            height: parent.height - theme.px(270)
+            clip: true
+            spacing: theme.px(8)
+            model: hub.localExeGames
+            delegate: Rectangle {
+                required property var modelData
+                width: ListView.view.width
+                height: theme.px(78)
+                radius: theme.radiusSmall
+                color: theme.surfaceRaised
+                border.color: theme.divider
+                Row {
+                    anchors.fill: parent
+                    anchors.margins: theme.px(14)
+                    spacing: theme.px(12)
+                    Column {
+                        width: parent.width - theme.px(230)
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: theme.px(3)
+                        Text {
+                            text: modelData.name
+                            color: theme.text
+                            font.family: theme.fontFamily
+                            font.pixelSize: theme.smallSize
+                            font.bold: true
+                            elide: Text.ElideRight
+                            width: parent.width
+                        }
+                        Text {
+                            text: modelData.path
+                            color: theme.textFaint
+                            font.family: theme.monoFamily
+                            font.pixelSize: theme.hintSize
+                            elide: Text.ElideMiddle
+                            width: parent.width
+                        }
+                    }
+                    Rectangle {
+                        width: theme.px(92); height: theme.px(44)
+                        anchors.verticalCenter: parent.verticalCenter
+                        radius: theme.radiusSmall; color: theme.brandBlue
+                        Text { anchors.centerIn: parent; text: "Başlat"; color: theme.bg; font.bold: true; font.pixelSize: theme.hintSize }
+                        MouseArea { anchors.fill: parent; onClicked: hub.launchLocalExeGame(modelData.id) }
+                    }
+                    Rectangle {
+                        width: theme.px(92); height: theme.px(44)
+                        anchors.verticalCenter: parent.verticalCenter
+                        radius: theme.radiusSmall; color: theme.surfaceFocus
+                        Text { anchors.centerIn: parent; text: "Kaldır"; color: theme.brandRed; font.pixelSize: theme.hintSize }
+                        MouseArea { anchors.fill: parent; onClicked: hub.removeLocalExeGame(modelData.id) }
+                    }
+                }
+            }
+        }
+    }
+    Keys.onEscapePressed: window.goBack()
+}

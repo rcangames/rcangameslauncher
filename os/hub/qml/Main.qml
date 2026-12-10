@@ -35,7 +35,7 @@ Window {
     property string toastText: ""
     property bool toastError: false
     readonly property var screenNames: ["Platformlar", "Oyunlarım", "Birleşik", "Xbox", "Ayarlar", "Performans", "Ağ",
-                                      "Uyumluluk", "Profil", "Tarayıcı"]
+                                      "Uyumluluk", "Profil", "Tarayıcı", "EXE Oyunları"]
 
     function showToast(text, isError) {
         if (!text || text.length === 0)
@@ -451,6 +451,13 @@ Window {
                 theme: theme
                 window: window
                 visible: window.screenIndex === 9
+            }
+
+            LocalExeScreen {
+                anchors.fill: parent
+                theme: theme
+                window: window
+                visible: window.screenIndex === 10
             }
 
             // Busy indicator while rcan-launch prepares a store.
