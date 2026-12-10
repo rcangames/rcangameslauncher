@@ -165,7 +165,7 @@ fi
 log "checksum:   ${iso}.sha256"
 
 log "verifying the image"
-if ! "${SCRIPT_DIR}/verify-iso.sh" "$iso"; then
+if ! bash "${SCRIPT_DIR}/verify-iso.sh" "$iso"; then
     die "ISO verification failed; the image is not finished"
 fi
 
