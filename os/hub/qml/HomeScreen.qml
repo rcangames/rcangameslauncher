@@ -47,6 +47,15 @@ Item {
                 spacing: theme.px(4)
 
                 Text {
+                    text: "RCAN GAMES  /  OYUN MERKEZİ"
+                    color: theme.accent
+                    font.family: theme.fontFamily
+                    font.pixelSize: theme.hintSize
+                    font.bold: true
+                    font.letterSpacing: theme.px(2)
+                }
+
+                Text {
                     text: "Platformlar"
                     color: theme.text
                     font.family: theme.fontFamily
@@ -106,9 +115,22 @@ Item {
                         width: parent.width
                         height: Math.min(parent.height, theme.px(430))
                         radius: theme.radius
-                        color: theme.surface
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: view.currentIndex === index ? theme.surfaceFocus : theme.surface }
+                            GradientStop { position: 1.0; color: theme.bgDeep }
+                        }
                         border.width: view.currentIndex === index ? 3 : 1
                         border.color: view.currentIndex === index ? theme.accent : theme.divider
+
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
+                            width: theme.px(5)
+                            radius: theme.radius
+                            color: modelData.brandColor
+                            opacity: view.currentIndex === index ? 1.0 : 0.45
+                        }
 
                         Column {
                             anchors.fill: parent
@@ -170,6 +192,27 @@ Item {
                                         font.family: theme.fontFamily
                                         font.pixelSize: theme.smallSize
                                     }
+                                }
+                            }
+
+                            Row {
+                                spacing: theme.px(8)
+
+                                Rectangle {
+                                    width: theme.px(10)
+                                    height: width
+                                    radius: width / 2
+                                    color: modelData.available ? theme.ok : theme.warn
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+
+                                Text {
+                                    text: modelData.available ? "HAZIR" : "KURULU DEĞİL"
+                                    color: modelData.available ? theme.ok : theme.warn
+                                    font.family: theme.fontFamily
+                                    font.pixelSize: theme.hintSize
+                                    font.bold: true
+                                    font.letterSpacing: theme.px(1)
                                 }
                             }
 
