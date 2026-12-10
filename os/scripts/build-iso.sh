@@ -2,7 +2,6 @@
 # RCAN Games OS - ISO build driver (Module 1)
 #
 # Wraps mkarchiso. It must run on an Arch Linux host as root, because mkarchiso
-# CI diagnostics: workflow invokes this script with Bash tracing enabled.
 # needs loop mounts, a chroot and pacman. It is NOT run inside the ISO.
 #
 #   sudo ./os/scripts/build-iso.sh                  # normal build
@@ -137,14 +136,24 @@ else
     log "isoinfo not installed (pacman -S cdrtools); label not verified"
 fi
 
-# A bootable ISO must contain the kernel and the squashfs image.
+# Read the ISO directory listing once. Do not pipe isoinfo directly into
+# grep -q: with pipefail enabled, grep may exit early and make isoinfo's
+# SIGPIPE look like a failed match even when the requested path exists.
 if command -v isoinfo >/dev/null 2>&1; then
-    if isoinfo -f -i "$iso" 2>/dev/null | grep -qi '/rcan/boot/x86_64/vmlinuz-linux'; then
+    iso_contents="$(isoinfo -f -i "$iso" 2>/dev/null)" || die "could not read ISO directory listing"
+    iso_contains() {
+        local needle="$1"
+        grep -qiF -- "$needle" <<< "$iso_contents"
+    }
+
+    if iso_contains "/rcan/boot/x86_64/vmlinuz-linux"; then
         log "kernel present inside ISO: yes"
     else
+        log "ISO directory listing (first 120 entries) for diagnosis:"
+        printf '%s\n' "$iso_contents" | sed -n '1,120p' >&2
         die "kernel not found inside the ISO (broken profile)"
     fi
-    if isoinfo -f -i "$iso" 2>/dev/null | grep -qi '/rcan/x86_64/airootfs.sfs'; then
+    if iso_contains "/rcan/x86_64/airootfs.sfs"; then
         log "airootfs.sfs present inside ISO: yes"
     else
         die "airootfs.sfs not found inside the ISO (broken profile)"
