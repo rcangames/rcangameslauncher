@@ -10,6 +10,8 @@
 #include <QDir>
 #include <QFile>
 #include <QSet>
+#include <QUrl>
+#include <QUrlQuery>
 
 UnifiedGamingController::UnifiedGamingController(HubController *hub, QObject *parent)
     : QObject(parent), m_hub(hub), m_settings(QStringLiteral("RCAN"), QStringLiteral("UnifiedGaming"))
@@ -234,8 +236,29 @@ void UnifiedGamingController::launchGame(const QString &provider, const QString 
         emit message(QStringLiteral("Steam oyunu başlatılıyor: %1").arg(gameId));
         if (m_hub) m_hub->launchSteamApp(gameId);
     } else if (provider == QStringLiteral("epic") || provider == QStringLiteral("gog")) {
-        emit message(QStringLiteral("Heroic açılıyor; oyunu istemciden seçin: %1").arg(gameId));
-        openProviderClient(provider);
+        if (gameId.trimmed().isEmpty() || gameId.size() > 256) {
+            emit message(QStringLiteral("Heroic oyunu için geçerli bir uygulama kimliği bulunamadı."));
+            return;
+        }
+
+        // Heroic's registered URI handler accepts appName + runner. Keep the
+        // URI fixed to heroic:// and let QUrlQuery encode the game identifier.
+        QUrl uri(QStringLiteral("heroic://launch"));
+        QUrlQuery query;
+        query.addQueryItem(QStringLiteral("appName"), gameId);
+        query.addQueryItem(QStringLiteral("runner"),
+                           provider == QStringLiteral("epic")
+                               ? QStringLiteral("legendary")
+                               : QStringLiteral("gog"));
+        uri.setQuery(query);
+
+        const QString encodedUri = uri.toString(QUrl::FullyEncoded);
+        if (!QProcess::startDetached(QStringLiteral("/usr/local/bin/rcan-launch"),
+                                     {QStringLiteral("heroic"), QStringLiteral("--no-gui"), encodedUri})) {
+            emit message(QStringLiteral("Heroic oyunu başlatılamadı: %1").arg(gameId));
+            return;
+        }
+        emit message(QStringLiteral("Heroic üzerinden oyun başlatma isteği gönderildi: %1").arg(gameId));
     } else if (provider == QStringLiteral("xbox")) {
         emit message(QStringLiteral("Xbox istemcisi üzerinden başlatılıyor: %1").arg(gameId));
         openProviderClient(provider);
