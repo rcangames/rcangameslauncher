@@ -218,7 +218,10 @@ Item {
             GridView {
                 id: view
                 anchors.fill: parent
-                cellWidth: Math.floor(width / 5)
+                // Keep cards readable on 720p/1080p TVs while using up
+                // to five columns on wider displays.
+                cellWidth: Math.floor(width / Math.max(1, Math.min(5,
+                    Math.floor(width / theme.px(230)))))
                 cellHeight: Math.floor(cellWidth * 0.7)
                 model: screen.visibleGames
                 clip: true
