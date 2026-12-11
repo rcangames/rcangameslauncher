@@ -82,7 +82,7 @@ Item {
                     font.pixelSize: theme.smallSize
                 }
                 Text {
-                    text: "Sağlayıcı seçimi istemciyi açar; hesap girişi ayrıca yapılır."
+                    text: "Sağlayıcı girişi istemcide yapılır. Enter: başlat • F: favori."
                     color: theme.textFaint
                     font.family: theme.fontFamily
                     font.pixelSize: theme.hintSize
