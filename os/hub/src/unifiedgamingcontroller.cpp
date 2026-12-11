@@ -19,6 +19,8 @@ UnifiedGamingController::UnifiedGamingController(HubController *hub, QObject *pa
     if (m_hub) {
         connect(m_hub, &HubController::recentChanged,
                 this, &UnifiedGamingController::rebuildGames);
+        connect(m_hub, &HubController::steamGamesChanged,
+                this, &UnifiedGamingController::rebuildGames);
     }
     rebuildProviders();
     rebuildGames();
@@ -214,7 +216,10 @@ void UnifiedGamingController::rebuildGames()
 void UnifiedGamingController::refresh()
 {
     rebuildProviders();
-    rebuildGames();
+    if (m_hub)
+        m_hub->refresh();
+    else
+        rebuildGames();
     m_status = QStringLiteral("Yenilendi");
     emit statusChanged();
 }
