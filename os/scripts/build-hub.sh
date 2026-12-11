@@ -47,7 +47,13 @@ done
 
 # ---- preflight -------------------------------------------------------------
 for tool in cmake pkg-config rsvg-convert xcursorgen; do
-    command -v "$tool" >/dev/null 2>&1 || die "$tool is not installed"
+    command -v "$tool" >/dev/null 2>&1 || {
+        case "$tool" in
+            rsvg-convert) die "rsvg-convert is missing; install the Arch package librsvg" ;;
+            xcursorgen)   die "xcursorgen is missing; install the Arch package xorg-xcursorgen" ;;
+            *)            die "$tool is not installed" ;;
+        esac
+    }
 done
 
 if ! command -v ninja >/dev/null 2>&1 && ! command -v make >/dev/null 2>&1; then
