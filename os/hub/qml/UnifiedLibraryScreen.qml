@@ -418,6 +418,8 @@ Item {
                         }
                         MouseArea {
                             anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
                             onClicked: {
                                 view.currentIndex = index
                                 unified.toggleFavorite(modelData.provider, modelData.gameId)
