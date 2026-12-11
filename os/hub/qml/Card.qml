@@ -136,7 +136,6 @@ Item {
         onClicked: {
             if (!card.available)
                 return
-            card.focused = true
             card.activated()
         }
     }
