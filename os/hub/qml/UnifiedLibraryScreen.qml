@@ -345,16 +345,14 @@ Item {
                 // the selected game activatable with a controller or keyboard.
                 Keys.onReturnPressed: {
                     if (currentIndex >= 0 && currentIndex < screen.visibleGames.length) {
-                        const game = screen.visibleGames[currentIndex]
-                        if (game.available && unified)
-                            unified.launchGame(game.provider, game.gameId)
+                        screen.selectedGame = screen.visibleGames[currentIndex]
+                        screen.detailsOpen = true
                     }
                 }
                 Keys.onEnterPressed: {
                     if (currentIndex >= 0 && currentIndex < screen.visibleGames.length) {
-                        const game = screen.visibleGames[currentIndex]
-                        if (game.available && unified)
-                            unified.launchGame(game.provider, game.gameId)
+                        screen.selectedGame = screen.visibleGames[currentIndex]
+                        screen.detailsOpen = true
                     }
                 }
                 Keys.onPressed: event => {
@@ -463,18 +461,6 @@ Item {
                     && screen.selectedGame.provider !== "xbox") {
                 screen.toggleSelectedFavorite()
                 event.accepted = true
-            }
-        }
-        Keys.onReturnPressed: {
-            if (screen.selectedGame && screen.selectedGame.available) {
-                unified.launchGame(screen.selectedGame.provider, screen.selectedGame.gameId)
-                screen.detailsOpen = false
-            }
-        }
-        Keys.onEnterPressed: {
-            if (screen.selectedGame && screen.selectedGame.available) {
-                unified.launchGame(screen.selectedGame.provider, screen.selectedGame.gameId)
-                screen.detailsOpen = false
             }
         }
         Rectangle {
@@ -595,8 +581,11 @@ Item {
                             }
                         }
                         radius: theme.radiusSmall
-                        color: screen.selectedGame && screen.selectedGame.available ? theme.accent : theme.surface
-                        border.color: theme.divider
+                        color: launchButton.activeFocus
+                               ? theme.accent
+                               : (screen.selectedGame && screen.selectedGame.available ? theme.accent : theme.surface)
+                        border.width: launchButton.activeFocus ? theme.px(2) : 1
+                        border.color: launchButton.activeFocus ? theme.brandYellow : theme.divider
                         opacity: screen.selectedGame && screen.selectedGame.available ? 1 : 0.5
                         Text {
                             anchors.centerIn: parent
@@ -625,8 +614,9 @@ Item {
                         Keys.onReturnPressed: screen.detailsOpen = false
                         Keys.onEnterPressed: screen.detailsOpen = false
                         radius: theme.radiusSmall
-                        color: theme.surface
-                        border.color: theme.divider
+                        color: closeButton.activeFocus ? theme.surfaceFocus : theme.surface
+                        border.width: closeButton.activeFocus ? theme.px(2) : 1
+                        border.color: closeButton.activeFocus ? theme.accent : theme.divider
                         Text {
                             anchors.centerIn: parent
                             text: "KAPAT"
