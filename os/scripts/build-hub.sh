@@ -6,7 +6,7 @@
 # cmake and Qt headers out of the shipped image and makes the build cacheable.
 #
 # Requirements (Arch host):
-#   pacman -S --needed base-devel cmake ninja pkgconf qt6-base qt6-declarative sdl3
+#   pacman -S --needed base-devel cmake ninja pkgconf qt6-base qt6-declarative sdl3 librsvg xorg-xcursorgen
 #
 # Output (git-ignored build artifacts inside the profile):
 #   os/profile/airootfs/usr/local/bin/rcan-hub
@@ -46,7 +46,7 @@ while (( $# )); do
 done
 
 # ---- preflight -------------------------------------------------------------
-for tool in cmake pkg-config; do
+for tool in cmake pkg-config rsvg-convert xcursorgen; do
     command -v "$tool" >/dev/null 2>&1 || die "$tool is not installed"
 done
 
@@ -108,6 +108,13 @@ for logo in steam.svg epic.svg gog.svg xbox.svg; do
         || die "build did not install platform logo: ${logo}"
 done
 
+# ---- compile native Xcursor themes ----------------------------------------
+# SVG files are editable source artwork; the live session needs Xcursor binary
+# files. Compile all three accents into the staging tree on the build host.
+bash "${SCRIPT_DIR}/build-cursors.sh" \
+    "${HUB_SRC}/assets/cursors" \
+    "${STAGE_DIR}/usr/share/icons"
+
 # ---- copy into the profile -------------------------------------------------
 install -Dm0755 "${STAGE_DIR}/usr/local/bin/rcan-hub"     "${AIROOTFS}/usr/local/bin/rcan-hub"
 install -Dm0755 "${STAGE_DIR}/usr/local/lib/rcan/rcan-helper" "${AIROOTFS}/usr/local/lib/rcan/rcan-helper"
@@ -131,6 +138,18 @@ for asset_dir in branding cursor-source; do
     install -d -m0755 "${target_dir}"
     cp -a "${source_dir}/." "${target_dir}/"
 done
+
+# Install the compiled cursor themes where Xcursor and Wayland toolkits look
+# for system icon themes. Keep SVG sources separately for future edits.
+install -d -m0755 "${AIROOTFS}/usr/share/icons"
+cp -a "${STAGE_DIR}/usr/share/icons/RCAN-"* "${AIROOTFS}/usr/share/icons/"
+
+[[ -s "${AIROOTFS}/usr/share/icons/RCAN-Cyan/cursors/left_ptr" ]] \
+    || die "native RCAN-Cyan Xcursor theme was not installed"
+[[ -s "${AIROOTFS}/usr/share/icons/RCAN-Red/cursors/left_ptr" ]] \
+    || die "native RCAN-Red Xcursor theme was not installed"
+[[ -s "${AIROOTFS}/usr/share/icons/RCAN-Yellow/cursors/left_ptr" ]] \
+    || die "native RCAN-Yellow Xcursor theme was not installed"
 
 [[ -s "${AIROOTFS}/usr/local/share/rcan/branding/rcan-games-os-horizontal.svg" ]] \
     || die "RCAN Games OS horizontal logo was not copied into the image"
