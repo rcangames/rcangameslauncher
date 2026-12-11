@@ -160,6 +160,7 @@ Item {
                         MouseArea {
                             anchors.fill: parent
                             onClicked: {
+                                parent.forceActiveFocus()
                                 if (modelData.connected)
                                     screen.provider = modelData.id
                                 else if (unified)
@@ -210,7 +211,7 @@ Item {
                         if (selected)
                             selected.forceActiveFocus()
                     }
-                    Keys.onDownPressed: view.forceActiveFocus()
+                    Keys.onDownPressed: searchInput.forceActiveFocus()
                     Keys.onReturnPressed: screen.filter = modelData.id
                     Keys.onEnterPressed: screen.filter = modelData.id
 
@@ -224,7 +225,10 @@ Item {
 
                     MouseArea {
                         anchors.fill: parent
-                        onClicked: screen.filter = modelData.id
+                        onClicked: {
+                            parent.forceActiveFocus()
+                            screen.filter = modelData.id
+                        }
                     }
                 }
             }
@@ -236,10 +240,20 @@ Item {
             height: theme.px(38)
             radius: theme.radiusSmall
             color: theme.surface
-            border.color: theme.divider
+            border.color: searchInput.activeFocus ? theme.accent : theme.divider
 
             TextInput {
+                id: searchInput
                 anchors.fill: parent
+                activeFocusOnTab: true
+                Keys.onUpPressed: {
+                    const selected = filterRepeater.itemAt(
+                        Math.max(0, ["all", "installed", "missing", "recent", "favorites"].indexOf(screen.filter)))
+                    if (selected)
+                        selected.forceActiveFocus()
+                }
+                Keys.onDownPressed: view.forceActiveFocus()
+                onAccepted: view.forceActiveFocus()
                 anchors.margins: theme.px(10)
                 verticalAlignment: TextInput.AlignVCenter
                 text: screen.searchQuery
