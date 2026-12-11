@@ -208,14 +208,29 @@ Item {
                         font.bold: model.kind === "action"
                     }
 
-                    Text {
+                    Row {
                         anchors.right: parent.right
                         anchors.rightMargin: theme.px(22)
                         anchors.verticalCenter: parent.verticalCenter
-                        text: model.kind === "action" ? "" : "◀  " + model.value + "  ▶"
-                        color: ListView.isCurrentItem ? theme.accent : theme.textDim
-                        font.family: theme.fontFamily
-                        font.pixelSize: theme.bodySize
+                        spacing: theme.px(10)
+
+                        Text {
+                            text: model.kind === "action" ? "" : "◀  " + model.value + "  ▶"
+                            color: ListView.isCurrentItem ? theme.accent : theme.textDim
+                            font.family: theme.fontFamily
+                            font.pixelSize: theme.bodySize
+                        }
+
+                        Rectangle {
+                            width: theme.px(14)
+                            height: width
+                            radius: width / 2
+                            visible: model.label === "Fare imleci"
+                            color: screen.cursorIndex === 0 ? theme.brandBlue
+                                 : (screen.cursorIndex === 1 ? theme.brandRed : theme.brandYellow)
+                            border.color: theme.text
+                            border.width: theme.px(1)
+                        }
                     }
                 }
 
