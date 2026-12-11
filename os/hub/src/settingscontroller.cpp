@@ -88,11 +88,17 @@ void SettingsController::reload()
     const QString scalerValue = readValue(content, QStringLiteral("RCAN_SCALER"));
     if (!scalerValue.isEmpty() && scalerValue != QLatin1String("auto"))
         m_scaler = scalerValue;
+
+    const QString cursorThemeValue = readValue(content, QStringLiteral("RCAN_CURSOR_THEME"));
+    static const QStringList cursorThemes = {
+        QStringLiteral("RCAN-Cyan"), QStringLiteral("RCAN-Red"), QStringLiteral("RCAN-Yellow")};
+    m_cursorTheme = cursorThemes.contains(cursorThemeValue)
+        ? cursorThemeValue : QStringLiteral("RCAN-Cyan");
     emit settingsChanged();
 }
 
 void SettingsController::apply(int width, int height, int refresh, bool adaptiveSync,
-                               bool hdr, const QString &scaler)
+                               bool hdr, const QString &scaler, const QString &cursorTheme)
 {
     // Mirror of the helper's validation, so an invalid combination never leaves
     // the UI: the helper is still the authority.
@@ -116,6 +122,13 @@ void SettingsController::apply(int width, int height, int refresh, bool adaptive
         return;
     }
 
+    static const QStringList cursorThemes = {
+        QStringLiteral("RCAN-Cyan"), QStringLiteral("RCAN-Red"), QStringLiteral("RCAN-Yellow")};
+    if (!cursorThemes.contains(cursorTheme)) {
+        setError(QStringLiteral("Desteklenmeyen imleç teması: '%1'").arg(cursorTheme));
+        return;
+    }
+
     const QDBusConnection bus = QDBusConnection::systemBus();
     QDBusInterface helper(QLatin1String(kHelperService), QLatin1String(kHelperPath),
                           QLatin1String(kHelperInterface), bus);
@@ -131,6 +144,7 @@ void SettingsController::apply(int width, int height, int refresh, bool adaptive
     config.insert(QStringLiteral("adaptiveSync"), adaptiveSync);
     config.insert(QStringLiteral("hdr"), hdr);
     config.insert(QStringLiteral("scaler"), scaler);
+    config.insert(QStringLiteral("cursorTheme"), cursorTheme);
 
     setError(QString());
     setBusy(true);
