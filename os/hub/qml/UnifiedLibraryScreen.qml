@@ -156,12 +156,26 @@ Item {
                                 unified.connectProvider(modelData.id)
                         }
 
-                        Text {
+                        Row {
                             anchors.centerIn: parent
-                            text: modelData.title
-                            color: theme.text
-                            font.family: theme.fontFamily
-                            font.pixelSize: theme.hintSize
+                            spacing: theme.px(7)
+
+                            Image {
+                                width: theme.px(20)
+                                height: width
+                                source: modelData.id === "all" ? "" :
+                                        "file:///usr/local/share/rcan/logos/" + modelData.id + ".svg"
+                                fillMode: Image.PreserveAspectFit
+                                asynchronous: true
+                                visible: status === Image.Ready
+                            }
+
+                            Text {
+                                text: modelData.title
+                                color: theme.text
+                                font.family: theme.fontFamily
+                                font.pixelSize: theme.hintSize
+                            }
                         }
 
                         MouseArea {
@@ -358,6 +372,7 @@ Item {
                         coverSource: modelData.provider === "steam"
                                      ? "https://cdn.cloudflare.steamstatic.com/steam/apps/" + modelData.gameId + "/library_600x900.jpg"
                                      : ""
+                        fallbackSource: "file:///usr/local/share/rcan/logos/" + modelData.provider + ".svg"
                         subtitle: modelData.provider.toUpperCase()
                                   + " • " + (modelData.installed ? "YÜKLÜ" : "YÜKLÜ DEĞİL")
                         glyph: modelData.provider.substring(0, 2).toUpperCase()
