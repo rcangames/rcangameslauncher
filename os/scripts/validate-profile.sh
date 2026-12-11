@@ -152,6 +152,13 @@ if [[ -f "${PROFILE_DIR}/profiledef.sh" ]]; then
         # paths (/etc/shadow, /root) are created by pacstrap.
         case "$path" in
             # Produced by os/scripts/build-hub.sh, never committed to git.
+            /usr/share/icons/RCAN-*|/usr/share/icons/RCAN-*/cursors)
+                if [[ -e "${AIROOTFS}${path}" ]]; then
+                    pass "file_permissions path exists (generated cursor theme): ${path}"
+                else
+                    pass "file_permissions covers generated cursor theme ${path} (missing until build-hub.sh runs)"
+                fi
+                ;;
             /usr/local/bin/rcan-hub|/usr/local/lib/rcan/rcan-helper|/usr/local/share/rcan/hub|/usr/local/share/rcan/logos|/usr/local/share/rcan/logos/steam.svg|/usr/local/share/rcan/logos/epic.svg|/usr/local/share/rcan/logos/gog.svg|/usr/local/share/rcan/logos/xbox.svg)
                 if [[ -e "${AIROOTFS}${path}" ]]; then
                     pass "file_permissions path exists (build artefact): ${path}"
@@ -663,13 +670,35 @@ else
     fail "greetd boot-mode gates are incomplete"
 fi
 
-for script in build-iso.sh validate-profile.sh check-dependencies.sh clean-build.sh verify-iso.sh; do
+for script in build-iso.sh validate-profile.sh check-dependencies.sh clean-build.sh verify-iso.sh build-cursors.sh; do
     if [[ -f "${SCRIPT_DIR}/${script}" ]]; then
         pass "build script present: ${script}"
     else
         fail "build script missing: ${script}"
     fi
 done
+
+if bash -n "${SCRIPT_DIR}/build-cursors.sh" 2>/dev/null; then
+    pass "build-cursors.sh has valid Bash syntax"
+else
+    fail "build-cursors.sh has a Bash syntax error"
+fi
+
+if grep -q 'build-cursors.sh' "${SCRIPT_DIR}/build-hub.sh" \
+   && grep -q 'RCAN-Cyan/cursors/left_ptr' "${SCRIPT_DIR}/build-hub.sh" \
+   && grep -q 'RCAN-Red/cursors/left_ptr' "${SCRIPT_DIR}/build-hub.sh" \
+   && grep -q 'RCAN-Yellow/cursors/left_ptr' "${SCRIPT_DIR}/build-hub.sh"; then
+    pass "build-hub compiles and stages all three native Xcursor themes"
+else
+    fail "build-hub does not compile and stage all RCAN cursor themes"
+fi
+
+if grep -q 'XCURSOR_THEME' "${AIROOTFS}/usr/local/bin/rcan-session" \
+   && grep -q 'RCAN-Cyan|RCAN-Red|RCAN-Yellow' "${AIROOTFS}/usr/local/bin/rcan-session"; then
+    pass "session exports a validated RCAN Xcursor theme"
+else
+    fail "session does not activate a validated RCAN Xcursor theme"
+fi
 
 if grep -q 'verify-iso.sh' "${SCRIPT_DIR}/build-iso.sh" \
    && grep -q 'sha256sum' "${SCRIPT_DIR}/build-iso.sh"; then
