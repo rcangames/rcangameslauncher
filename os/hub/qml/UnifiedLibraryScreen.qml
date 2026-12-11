@@ -66,6 +66,30 @@ Item {
                 }
             }
 
+            // Removing a provider here only hides it from the unified view;
+            // it does not sign the player out of the provider's own client.
+            Text {
+                anchors.right: parent.right
+                anchors.top: parent.top
+                visible: screen.provider !== "all"
+                text: "Görünümden çıkar"
+                color: theme.textDim
+                font.family: theme.fontFamily
+                font.pixelSize: theme.hintSize
+                font.underline: true
+
+                MouseArea {
+                    anchors.fill: parent
+                    anchors.margins: -theme.px(6)
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (unified)
+                            unified.disconnectProvider(screen.provider)
+                        screen.provider = "all"
+                    }
+                }
+            }
+
             // Provider chips
             Row {
                 anchors.right: parent.right
