@@ -14,6 +14,7 @@ Item {
     property int resIndex: 0
     property int refreshIndex: 0
     property int scalerIndex: 0
+    property int cursorIndex: 0
     property bool vrr: true
     property bool hdr: false
 
@@ -26,6 +27,8 @@ Item {
     ]
     readonly property var refreshes: [0, 60, 120, 144, 165, 240]
     readonly property var scalers: ["fsr", "nis", "integer", "stretch", "none"]
+    readonly property var cursorThemes: ["RCAN-Cyan", "RCAN-Red", "RCAN-Yellow"]
+    readonly property var cursorThemeLabels: ["Deniz mavisi", "Kırmızı", "Sarı"]
 
     ListModel { id: rows }
 
@@ -48,6 +51,7 @@ Item {
         }
 
         scalerIndex = Math.max(0, scalers.indexOf(rcanSettings.scaler))
+        cursorIndex = Math.max(0, cursorThemes.indexOf(rcanSettings.cursorTheme))
         vrr = rcanSettings.adaptiveSync
         hdr = rcanSettings.hdr
         rebuild()
@@ -61,6 +65,7 @@ Item {
         rows.append({ "kind": "value", "label": "Değişken yenileme (VRR)", "value": vrr ? "Açık" : "Kapalı" })
         rows.append({ "kind": "value", "label": "HDR", "value": hdr ? "Açık" : "Kapalı" })
         rows.append({ "kind": "value", "label": "Ölçekleyici", "value": scalers[scalerIndex].toUpperCase() })
+        rows.append({ "kind": "value", "label": "Fare imleci", "value": cursorThemeLabels[cursorIndex] })
         rows.append({ "kind": "action", "label": "Kaydet ve uygula", "value": "" })
         rows.append({ "kind": "action", "label": "Oturumu yeniden başlat", "value": "" })
         list.currentIndex = Math.min(current, rows.count - 1)
@@ -77,6 +82,8 @@ Item {
             hdr = !hdr
         } else if (list.currentIndex === 4) {
             scalerIndex = (scalerIndex + delta + scalers.length) % scalers.length
+        } else if (list.currentIndex === 5) {
+            cursorIndex = (cursorIndex + delta + cursorThemes.length) % cursorThemes.length
         } else {
             return
         }
@@ -84,10 +91,11 @@ Item {
     }
 
     function activateCurrent() {
-        if (list.currentIndex === 5) {
+        if (list.currentIndex === 6) {
             rcanSettings.apply(resolutions[resIndex][0], resolutions[resIndex][1],
-                               refreshes[refreshIndex], vrr, hdr, scalers[scalerIndex])
-        } else if (list.currentIndex === 6) {
+                               refreshes[refreshIndex], vrr, hdr, scalers[scalerIndex],
+                               cursorThemes[cursorIndex])
+        } else if (list.currentIndex === 7) {
             rcanSettings.restartSession()
         }
     }
@@ -125,7 +133,7 @@ Item {
                         font.bold: true
                     }
                     Text {
-                        text: "Görüntü ayarları gamescope oturumuna uygulanır"
+                        text: "Görüntü ve fare imleci ayarları gamescope oturumuna uygulanır"
                         color: theme.textDim
                         font.family: theme.fontFamily
                         font.pixelSize: theme.smallSize
