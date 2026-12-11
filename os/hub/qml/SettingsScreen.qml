@@ -142,7 +142,7 @@ Item {
                         font.bold: true
                     }
                     Text {
-                        text: "Görüntü ve fare imleci ayarları gamescope oturumuna uygulanır"
+                        text: "Görüntü, görünüm ve fare imleci ayarları"
                         color: theme.textDim
                         font.family: theme.fontFamily
                         font.pixelSize: theme.smallSize
