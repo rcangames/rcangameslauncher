@@ -108,18 +108,6 @@ for logo in steam.svg epic.svg gog.svg xbox.svg; do
         || die "build did not install platform logo: ${logo}"
 done
 
-[[ -s "${AIROOTFS}/usr/local/share/rcan/branding/rcan-games-os-horizontal.svg" ]] \
-    || die "RCAN Games OS horizontal logo was not copied into the image"
-[[ -s "${AIROOTFS}/usr/local/share/rcan/branding/rcan-os-app-icon.svg" ]] \
-    || die "RCAN Games OS app icon was not copied into the image"
-
-for colour in cyan red yellow; do
-    [[ -s "${AIROOTFS}/usr/local/share/rcan/cursor-source/${colour}/left_ptr.svg" ]] \
-        || die "RCAN ${colour} cursor artwork was not copied into the image"
-    [[ -s "${AIROOTFS}/usr/local/share/rcan/cursor-source/${colour}/index.theme" ]] \
-        || die "RCAN ${colour} cursor theme metadata was not copied into the image"
-done
-
 # ---- copy into the profile -------------------------------------------------
 install -Dm0755 "${STAGE_DIR}/usr/local/bin/rcan-hub"     "${AIROOTFS}/usr/local/bin/rcan-hub"
 install -Dm0755 "${STAGE_DIR}/usr/local/lib/rcan/rcan-helper" "${AIROOTFS}/usr/local/lib/rcan/rcan-helper"
@@ -142,6 +130,18 @@ for asset_dir in branding cursor-source; do
     [[ -d "${source_dir}" ]] || die "build did not stage RCAN asset directory: ${asset_dir}"
     install -d -m0755 "${target_dir}"
     cp -a "${source_dir}/." "${target_dir}/"
+done
+
+[[ -s "${AIROOTFS}/usr/local/share/rcan/branding/rcan-games-os-horizontal.svg" ]] \
+    || die "RCAN Games OS horizontal logo was not copied into the image"
+[[ -s "${AIROOTFS}/usr/local/share/rcan/branding/rcan-os-app-icon.svg" ]] \
+    || die "RCAN Games OS app icon was not copied into the image"
+
+for colour in cyan red yellow; do
+    [[ -s "${AIROOTFS}/usr/local/share/rcan/cursor-source/${colour}/left_ptr.svg" ]] \
+        || die "RCAN ${colour} cursor artwork was not copied into the image"
+    [[ -s "${AIROOTFS}/usr/local/share/rcan/cursor-source/${colour}/index.theme" ]] \
+        || die "RCAN ${colour} cursor theme metadata was not copied into the image"
 done
 
 # ---- verify ----------------------------------------------------------------
