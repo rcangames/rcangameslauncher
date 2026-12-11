@@ -38,7 +38,13 @@ Item {
         return out
     }
 
-    onVisibleChanged: if (visible) view.forceActiveFocus()
+    onVisibleChanged: {
+        if (visible) {
+            view.forceActiveFocus()
+            if (unified)
+                unified.refresh()
+        }
+    }
 
     Column {
         anchors.fill: parent
