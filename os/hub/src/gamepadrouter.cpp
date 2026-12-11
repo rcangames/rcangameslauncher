@@ -207,6 +207,9 @@ void GamepadRouter::handleButton(int button, bool pressed)
     case SDL_GAMEPAD_BUTTON_EAST: // B / Circle
         pressKey(Qt::Key_Escape);
         break;
+    case SDL_GAMEPAD_BUTTON_WEST: // X / Square: toggle selected game's favorite
+        pressKey(Qt::Key_F);
+        break;
     case SDL_GAMEPAD_BUTTON_START:
         pressKey(Qt::Key_M);
         break;
