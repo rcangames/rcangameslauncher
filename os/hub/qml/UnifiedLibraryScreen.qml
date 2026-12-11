@@ -8,7 +8,7 @@ Item {
     property Theme theme
     property var window
 
-    property string filter: "all"   // all | installed | missing | recent | favorites | updates
+    property string filter: "all"   // all | installed | missing | recent | favorites
     property string provider: "all" // all | steam | epic | gog | xbox
 
     readonly property var providers: unified ? unified.providers : []
@@ -211,7 +211,9 @@ Item {
             Text {
                 anchors.centerIn: parent
                 visible: screen.visibleGames.length === 0
-                text: "Bağlı sağlayıcı yok veya filtreyle eşleşen oyun yok."
+                text: screen.providers.some(p => p.connected)
+                      ? "Bu görünümde eşleşen oyun bulunamadı."
+                      : "Henüz bağlı bir oyun sağlayıcısı yok."
                 color: theme.textFaint
                 font.family: theme.fontFamily
                 font.pixelSize: theme.bodySize
