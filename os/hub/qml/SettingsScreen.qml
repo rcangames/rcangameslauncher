@@ -142,6 +142,7 @@ Item {
             }
 
             Rectangle {
+                id: notice
                 width: parent.width
                 height: theme.px(64)
                 radius: theme.radiusSmall
@@ -165,7 +166,8 @@ Item {
             ListView {
                 id: list
                 width: parent.width
-                height: parent.height - theme.px(96) - theme.px(18) - theme.px(64) - theme.px(36)
+                height: parent.height - theme.px(96)
+                        - (notice.visible ? theme.px(64) + theme.px(36) : theme.px(18))
                 clip: true
                 model: rows
                 spacing: theme.px(8)
@@ -179,6 +181,21 @@ Item {
                     color: ListView.isCurrentItem ? theme.surfaceFocus : theme.surface
                     border.width: ListView.isCurrentItem ? 2 : 1
                     border.color: ListView.isCurrentItem ? theme.accent : theme.divider
+
+                    MouseArea {
+                        anchors.fill: parent
+                        z: 1
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onEntered: list.currentIndex = index
+                        onClicked: {
+                            list.currentIndex = index
+                            if (model.kind === "action")
+                                screen.activateCurrent()
+                            else
+                                screen.adjust(1)
+                        }
+                    }
 
                     Text {
                         anchors.left: parent.left
