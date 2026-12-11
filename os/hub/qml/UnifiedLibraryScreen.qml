@@ -371,7 +371,7 @@ Item {
                         title: modelData.title
                         coverSource: modelData.provider === "steam"
                                      ? "https://cdn.cloudflare.steamstatic.com/steam/apps/" + modelData.gameId + "/library_600x900.jpg"
-                                     : ""
+                                     : (modelData.coverSource || "")
                         fallbackSource: "file:///usr/local/share/rcan/logos/" + modelData.provider + ".svg"
                         subtitle: modelData.provider.toUpperCase()
                                   + " • " + (modelData.installed ? "YÜKLÜ" : "YÜKLÜ DEĞİL")
