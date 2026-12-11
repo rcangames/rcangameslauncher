@@ -19,9 +19,11 @@ at 32, 48 and 64 pixels. The build host needs `librsvg` (`rsvg-convert`) and
 - `/usr/share/icons/RCAN-Yellow`
 
 The locked session exports `XCURSOR_THEME` and `XCURSOR_SIZE` before
-starting Gamescope. Cyan is the default. An administrator can select one of
-the three shipped themes by setting `RCAN_CURSOR_THEME` in the root-owned
-`/etc/rcan/session.conf`. The value is allow-listed by `rcan-session`;
+starting Gamescope. Cyan is the default. The Hub's **Ayarlar → Fare imleci**
+setting lets the player choose deniz mavisi, kırmızı or sarı; the helper
+validates and persists the selection in the root-owned
+`/etc/rcan/session.conf`. The new cursor theme takes effect after restarting
+the session. Values are allow-listed by both the helper and `rcan-session`;
 unknown values safely fall back to `RCAN-Cyan`.
 
 The Hub brand logo is displayed in the top bar. Cursor SVGs remain the
