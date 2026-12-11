@@ -144,6 +144,9 @@ void UnifiedGamingController::rebuildGames()
             QDir::homePath() + QStringLiteral("/.var/app/com.heroicgameslauncher.hgl/data/heroic/store/library.json"),
             QDir::homePath() + QStringLiteral("/.local/share/heroic/store/library.json")
         };
+        // Some Heroic layouts keep store exports in separate candidate files.
+        // Merge all readable libraries and deduplicate by provider + app_name.
+        QSet<QString> seenHeroicGames;
         for (const QString &path : candidateFiles) {
             QFile f(path);
             if (!f.exists()) continue;
@@ -178,6 +181,9 @@ void UnifiedGamingController::rebuildGames()
                 const QString appName = g.value(QStringLiteral("app_name")).toString(
                     g.value(QStringLiteral("appName")).toString());
                 if (appName.isEmpty()) continue;
+                const QString gameKey = provider + QLatin1Char('/') + appName;
+                if (seenHeroicGames.contains(gameKey)) continue;
+                seenHeroicGames.insert(gameKey);
                 const bool installed = g.contains(QStringLiteral("is_installed"))
                     ? g.value(QStringLiteral("is_installed")).toBool()
                     : g.value(QStringLiteral("isInstalled")).toBool(false);
@@ -193,7 +199,6 @@ void UnifiedGamingController::rebuildGames()
                 m[QStringLiteral("update")] = false;
                 m_games.append(m);
             }
-            break;
         }
     }
     emit gamesChanged();
