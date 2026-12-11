@@ -13,6 +13,7 @@ Item {
     property string subtitle: ""
     property string glyph: ""
     property url coverSource: ""
+    property url fallbackSource: ""
     property color accent: theme ? theme.accent : "#12BDF2"
 
     signal activated()
@@ -86,10 +87,21 @@ Item {
                 visible: status === Image.Ready
             }
 
+            Image {
+                id: providerFallback
+                anchors.fill: parent
+                anchors.margins: card.theme ? card.theme.px(18) : 18
+                source: card.fallbackSource
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+                cache: true
+                visible: cover.status !== Image.Ready && status === Image.Ready
+            }
+
             Text {
                 anchors.centerIn: parent
                 text: card.glyph
-                visible: cover.status !== Image.Ready
+                visible: cover.status !== Image.Ready && providerFallback.status !== Image.Ready
                 color: card.focused ? "#0a0a0c" : (card.theme ? card.theme.text : "#f4f4f7")
                 font.family: card.theme ? card.theme.fontFamily : "Noto Sans"
                 font.pixelSize: card.theme ? card.theme.px(34) : 34
