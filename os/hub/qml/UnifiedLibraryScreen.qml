@@ -10,6 +10,7 @@ Item {
 
     property string filter: "all"   // all | installed | missing | recent | favorites
     property string provider: "all" // all | steam | epic | gog | xbox
+    property string searchQuery: ""
 
     readonly property var providers: unified ? unified.providers : []
 
@@ -27,6 +28,13 @@ Item {
         else if (filter === "missing") out = out.filter(g => !g.installed)
         else if (filter === "recent") out = out.filter(g => g.recent)
         else if (filter === "favorites") out = out.filter(g => g.favorite)
+        const query = searchQuery.trim().toLowerCase()
+        if (query.length > 0) {
+            out = out.filter(g =>
+                String(g.title || "").toLowerCase().includes(query)
+                || String(g.provider || "").toLowerCase().includes(query)
+                || String(g.gameId || "").toLowerCase().includes(query))
+        }
         return out
     }
 
@@ -170,9 +178,36 @@ Item {
             }
         }
 
+        // Search by game title, provider or provider-specific game ID.
+        Rectangle {
+            width: theme.px(360)
+            height: theme.px(38)
+            radius: theme.radiusSmall
+            color: theme.surface
+            border.color: theme.divider
+
+            TextInput {
+                anchors.fill: parent
+                anchors.margins: theme.px(10)
+                verticalAlignment: TextInput.AlignVCenter
+                text: screen.searchQuery
+                onTextChanged: {
+                    if (screen.searchQuery !== text)
+                        screen.searchQuery = text
+                }
+                placeholderText: "Oyun, sağlayıcı veya kimlik ara..."
+                color: theme.text
+                selectionColor: theme.accent
+                selectedTextColor: theme.bgTop
+                font.family: theme.fontFamily
+                font.pixelSize: theme.bodySize
+                selectByMouse: true
+            }
+        }
+
         Item {
             width: parent.width
-            height: parent.height - theme.px(96) - theme.px(14) - theme.px(32) - theme.px(14)
+            height: parent.height - theme.px(96) - theme.px(14) - theme.px(32) - theme.px(14) - theme.px(38) - theme.px(14)
 
             GridView {
                 id: view
