@@ -46,15 +46,6 @@ Item {
         }
     }
 
-    // Keep the D-pad/keyboard selection valid when filters or provider data
-    // change the number of visible cards.
-    onVisibleGamesChanged: {
-        if (visibleGames.length === 0)
-            view.currentIndex = -1
-        else if (view.currentIndex < 0 || view.currentIndex >= visibleGames.length)
-            view.currentIndex = 0
-    }
-
     Column {
         anchors.fill: parent
         spacing: theme.px(14)
@@ -235,7 +226,14 @@ Item {
                 activeFocusOnTab: true
                 keyNavigationEnabled: true
                 keyNavigationWraps: false
-                currentIndex: count > 0 ? 0 : -1
+
+                Component.onCompleted: currentIndex = count > 0 ? 0 : -1
+                onCountChanged: {
+                    if (count === 0)
+                        currentIndex = -1
+                    else if (currentIndex < 0 || currentIndex >= count)
+                        currentIndex = 0
+                }
 
                 // GridView handles directional movement; these handlers make
                 // the selected game activatable with a controller or keyboard.
