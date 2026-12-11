@@ -282,7 +282,10 @@ Item {
                         subtitle: modelData.provider.toUpperCase()
                                   + " • " + (modelData.installed ? "YÜKLÜ" : "YÜKLÜ DEĞİL")
                         glyph: modelData.provider.substring(0, 2).toUpperCase()
-                        onActivated: unified.launchGame(modelData.provider, modelData.gameId)
+                        onActivated: {
+                            view.currentIndex = index
+                            unified.launchGame(modelData.provider, modelData.gameId)
+                        }
                     }
 
                     Rectangle {
@@ -304,7 +307,10 @@ Item {
                         }
                         MouseArea {
                             anchors.fill: parent
-                            onClicked: unified.toggleFavorite(modelData.provider, modelData.gameId)
+                            onClicked: {
+                                view.currentIndex = index
+                                unified.toggleFavorite(modelData.provider, modelData.gameId)
+                            }
                         }
                     }
                 }
