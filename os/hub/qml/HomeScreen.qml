@@ -250,6 +250,9 @@ Item {
 
                     MouseArea {
                         anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onEntered: view.currentIndex = card.index
                         onClicked: {
                             if (view.currentIndex !== card.index)
                                 view.currentIndex = card.index
