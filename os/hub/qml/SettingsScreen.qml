@@ -1,6 +1,6 @@
 import QtQuick
 
-// Display settings.
+// Display and cursor appearance settings.
 //
 // The Hub does not write /etc/rcan/session.conf. It changes local selections
 // and asks rcan-helper to persist them; the helper validates the same allow
