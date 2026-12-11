@@ -24,9 +24,16 @@ if ! rcan_have flatpak; then
     exit 1
 fi
 
-if ! flatpak info --user "$APP_ID" >/dev/null 2>&1 && ! flatpak info --system "$APP_ID" >/dev/null 2>&1; then
+# Prefer the per-user install created by "rcan-compat store-install heroic".
+# Also support an administrator-provisioned system install; do not detect it
+# and then accidentally try to launch it with Flatpak's --user scope.
+if flatpak info --user "$APP_ID" >/dev/null 2>&1; then
+    FLATPAK_SCOPE="--user"
+elif flatpak info --system "$APP_ID" >/dev/null 2>&1; then
+    FLATPAK_SCOPE="--system"
+else
     rcan_err "Heroic is not installed"
-    printf 'Heroic Games Launcher is not installed yet.\nStart it from the Hub: Uyumluluk > Heroic kur.\n' >&2
+    printf 'Heroic Games Launcher is not installed yet.\\nStart it from the Hub: Uyumluluk > Heroic kur.\\n' >&2
     exit 1
 fi
 
@@ -34,4 +41,4 @@ fi
 # rest. The sandbox of Flatpak itself is the isolation layer here, so the
 # bubblewrap wrapper is not stacked on top of it (two nested user namespaces
 # break the Steam/Proton paths Heroic relies on).
-exec flatpak run --user "$APP_ID" "$@"
+exec flatpak run "$FLATPAK_SCOPE" "$APP_ID" "$@"
