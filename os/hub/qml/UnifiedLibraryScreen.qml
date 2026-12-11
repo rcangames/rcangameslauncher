@@ -73,7 +73,9 @@ Item {
                 spacing: theme.px(8)
 
                 Repeater {
-                    model: screen.providers
+                    // Keep an explicit way back to the combined library after
+                    // selecting an individual provider.
+                    model: [{ "id": "all", "title": "Tümü", "connected": true }].concat(screen.providers)
 
                     delegate: Rectangle {
                         required property var modelData
