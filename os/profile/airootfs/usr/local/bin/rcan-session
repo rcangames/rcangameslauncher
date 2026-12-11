@@ -37,6 +37,7 @@ export RCAN_MAX_FAILURES=5
 export RCAN_QUICK_EXIT_SECONDS=15
 export RCAN_BACKOFF_MIN=2
 export RCAN_BACKOFF_MAX=30
+export RCAN_CURSOR_THEME="RCAN-Cyan"
 
 if [[ -r /etc/rcan/session.conf ]]; then
     # shellcheck disable=SC1091
@@ -55,6 +56,21 @@ rcan_prepare_env() {
     export XDG_SESSION_TYPE="wayland"
     export XDG_SESSION_DESKTOP="rcan-games"
     export XDG_CURRENT_DESKTOP="rcan-games"
+
+    # Use a native Xcursor theme for the compositor and every client in the
+    # session. Only shipped RCAN variants are accepted from session.conf.
+    case "${RCAN_CURSOR_THEME:-RCAN-Cyan}" in
+        RCAN-Cyan|RCAN-Red|RCAN-Yellow)
+            export XCURSOR_THEME="${RCAN_CURSOR_THEME:-RCAN-Cyan}"
+            ;;
+        *)
+            rcan_warn "unknown cursor theme '${RCAN_CURSOR_THEME}'; falling back to RCAN-Cyan"
+            export RCAN_CURSOR_THEME="RCAN-Cyan"
+            export XCURSOR_THEME="RCAN-Cyan"
+            ;;
+    esac
+    export XCURSOR_SIZE=32
+
     export XDG_CONFIG_HOME="${HOME}/.config"
     export XDG_DATA_HOME="${HOME}/.local/share"
     export XDG_CACHE_HOME="${HOME}/.cache"
