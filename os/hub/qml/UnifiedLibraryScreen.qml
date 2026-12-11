@@ -23,6 +23,17 @@ Item {
         screen.selectedGame = Object.assign({}, game, { favorite: !game.favorite })
     }
 
+    function openGameDetails(game) {
+        if (!game)
+            return
+        const cover = game.provider === "steam"
+                     ? "https://cdn.cloudflare.steamstatic.com/steam/apps/"
+                       + game.gameId + "/library_600x900.jpg"
+                     : (game.coverSource || "")
+        screen.selectedGame = Object.assign({}, game, { coverSource: cover })
+        screen.detailsOpen = true
+    }
+
     readonly property var providers: unified ? unified.providers : []
 
     // Build a unified list from the connected providers (via unified backend).
@@ -345,8 +356,7 @@ Item {
                 // the selected game activatable with a controller or keyboard.
                 Keys.onReturnPressed: {
                     if (currentIndex >= 0 && currentIndex < screen.visibleGames.length) {
-                        screen.selectedGame = screen.visibleGames[currentIndex]
-                        screen.detailsOpen = true
+                        screen.openGameDetails(screen.visibleGames[currentIndex])
                     }
                 }
                 Keys.onEnterPressed: {
@@ -387,8 +397,7 @@ Item {
                         glyph: modelData.provider.substring(0, 2).toUpperCase()
                         onActivated: {
                             view.currentIndex = index
-                            screen.selectedGame = modelData
-                            screen.detailsOpen = true
+                            screen.openGameDetails(modelData)
                         }
                     }
 
