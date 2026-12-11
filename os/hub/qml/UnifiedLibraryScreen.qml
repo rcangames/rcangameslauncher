@@ -432,11 +432,26 @@ Item {
     }
 
     Rectangle {
+        id: detailsOverlay
         anchors.fill: parent
         z: 20
         visible: screen.detailsOpen && screen.selectedGame !== null
+        focus: visible
+        activeFocusOnTab: true
         color: "#e6000000"
         Keys.onEscapePressed: screen.detailsOpen = false
+        Keys.onReturnPressed: {
+            if (screen.selectedGame && screen.selectedGame.available) {
+                unified.launchGame(screen.selectedGame.provider, screen.selectedGame.gameId)
+                screen.detailsOpen = false
+            }
+        }
+        Keys.onEnterPressed: {
+            if (screen.selectedGame && screen.selectedGame.available) {
+                unified.launchGame(screen.selectedGame.provider, screen.selectedGame.gameId)
+                screen.detailsOpen = false
+            }
+        }
         Rectangle {
             anchors.centerIn: parent
             width: Math.min(parent.width * 0.88, theme.px(1120))
