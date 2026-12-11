@@ -38,6 +38,36 @@ Item {
         opacity: card.available ? 1.0 : 0.55
         clip: true
 
+        // Subtle full-card artwork gives cover-rich libraries a more
+        // immersive storefront feel without sacrificing title contrast.
+        Image {
+            id: backdropArt
+            anchors.top: parent.top
+            anchors.right: parent.right
+            width: parent.width * 0.62
+            height: parent.height
+            source: card.coverSource
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            cache: true
+            opacity: card.focused ? 0.28 : 0.19
+            visible: status === Image.Ready
+        }
+
+        Rectangle {
+            anchors.top: backdropArt.top
+            anchors.right: parent.right
+            width: backdropArt.width
+            height: backdropArt.height
+            visible: backdropArt.visible
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: "#f013151c" }
+                GradientStop { position: 0.55; color: "#8013151c" }
+                GradientStop { position: 1.0; color: "#3013151c" }
+            }
+        }
+
         Rectangle {
             width: card.theme ? card.theme.px(5) : 5
             anchors.left: parent.left
