@@ -79,7 +79,7 @@ Item {
                     font.pixelSize: theme.smallSize
                 }
                 Text {
-                    text: "Sağlayıcı girişi istemcide yapılır. Enter: başlat • F: favori."
+                    text: "Sağlayıcı girişi istemcide yapılır. Enter: başlat • F / X: favori."
                     color: theme.textFaint
                     font.family: theme.fontFamily
                     font.pixelSize: theme.hintSize
