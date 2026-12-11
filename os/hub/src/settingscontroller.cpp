@@ -94,11 +94,18 @@ void SettingsController::reload()
         QStringLiteral("RCAN-Cyan"), QStringLiteral("RCAN-Red"), QStringLiteral("RCAN-Yellow")};
     m_cursorTheme = cursorThemes.contains(cursorThemeValue)
         ? cursorThemeValue : QStringLiteral("RCAN-Cyan");
+
+    const QString appearanceValue = readValue(content, QStringLiteral("RCAN_APPEARANCE"));
+    static const QStringList appearances = {
+        QStringLiteral("rcan"), QStringLiteral("black"), QStringLiteral("white")};
+    m_appearance = appearances.contains(appearanceValue)
+        ? appearanceValue : QStringLiteral("rcan");
     emit settingsChanged();
 }
 
 void SettingsController::apply(int width, int height, int refresh, bool adaptiveSync,
-                               bool hdr, const QString &scaler, const QString &cursorTheme)
+                               bool hdr, const QString &scaler, const QString &cursorTheme,
+                               const QString &appearance)
 {
     // Mirror of the helper's validation, so an invalid combination never leaves
     // the UI: the helper is still the authority.
@@ -129,6 +136,13 @@ void SettingsController::apply(int width, int height, int refresh, bool adaptive
         return;
     }
 
+    static const QStringList appearances = {
+        QStringLiteral("rcan"), QStringLiteral("black"), QStringLiteral("white")};
+    if (!appearances.contains(appearance)) {
+        setError(QStringLiteral("Desteklenmeyen görünüm: '%1'").arg(appearance));
+        return;
+    }
+
     const QDBusConnection bus = QDBusConnection::systemBus();
     QDBusInterface helper(QLatin1String(kHelperService), QLatin1String(kHelperPath),
                           QLatin1String(kHelperInterface), bus);
@@ -145,6 +159,7 @@ void SettingsController::apply(int width, int height, int refresh, bool adaptive
     config.insert(QStringLiteral("hdr"), hdr);
     config.insert(QStringLiteral("scaler"), scaler);
     config.insert(QStringLiteral("cursorTheme"), cursorTheme);
+    config.insert(QStringLiteral("appearance"), appearance);
 
     setError(QString());
     setBusy(true);
