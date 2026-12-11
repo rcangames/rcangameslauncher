@@ -700,6 +700,21 @@ else
     fail "session does not activate a validated RCAN Xcursor theme"
 fi
 
+if grep -q 'RCAN_CURSOR_THEME' "${HUB_DIR}/src/helper/helperservice.cpp" \
+   && grep -q 'RCAN-Cyan.*RCAN-Red.*RCAN-Yellow' "${HUB_DIR}/src/helper/helperservice.cpp"; then
+    pass "privileged helper validates and persists only shipped cursor themes"
+else
+    fail "privileged helper cursor theme validation or persistence is missing"
+fi
+
+if grep -q 'Q_PROPERTY(QString cursorTheme' "${HUB_DIR}/src/settingscontroller.h" \
+   && grep -q 'Fare imleci' "${HUB_DIR}/qml/SettingsScreen.qml" \
+   && grep -q 'cursorThemes\[cursorIndex\]' "${HUB_DIR}/qml/SettingsScreen.qml"; then
+    pass "Hub settings expose cyan, red and yellow cursor theme selection"
+else
+    fail "Hub cursor theme selector is not fully wired"
+fi
+
 if grep -q 'verify-iso.sh' "${SCRIPT_DIR}/build-iso.sh" \
    && grep -q 'sha256sum' "${SCRIPT_DIR}/build-iso.sh"; then
     pass "build-iso.sh verifies the image and writes a checksum"
