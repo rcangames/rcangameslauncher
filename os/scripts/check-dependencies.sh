@@ -56,7 +56,7 @@ else
 fi
 
 printf '\n== required tools ==\n'
-for tool in mkarchiso pacman makepkg rsync unsquashfs mksquashfs xorriso isoinfo sha256sum; do
+for tool in mkarchiso pacman makepkg rsync unsquashfs mksquashfs xorriso isoinfo sha256sum rsvg-convert xcursorgen; do
     if command -v "$tool" >/dev/null 2>&1; then
         pass "$tool: $(command -v "$tool")"
     else
@@ -64,6 +64,8 @@ for tool in mkarchiso pacman makepkg rsync unsquashfs mksquashfs xorriso isoinfo
             mkarchiso) fail "$tool missing (pacman -S archiso)" ;;
             isoinfo)   warn "$tool missing (pacman -S cdrtools): ISO contents will not be verified" ;;
             xorriso)   warn "$tool missing (pacman -S libisoburn): some mkarchiso paths need it" ;;
+            rsvg-convert) fail "$tool missing (pacman -S librsvg): RCAN SVG cursors cannot be rasterized" ;;
+            xcursorgen) fail "$tool missing (pacman -S xorg-xcursorgen): native cursor themes cannot be compiled" ;;
             *)         fail "$tool missing" ;;
         esac
     fi
