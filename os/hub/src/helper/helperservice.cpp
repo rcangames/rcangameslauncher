@@ -158,7 +158,7 @@ QString HelperService::renderConfig(const QVariantMap &config) const
         << "\n"
         << "# Scaler for non-native resolutions: fsr, nis, integer, stretch, none.\n"
         << "RCAN_SCALER=\"" << scaler << "\"\n"
-        << "RCAN_CURSOR_THEME=\"" << cursorTheme << "\"\\n"
+        << "RCAN_CURSOR_THEME=\"" << cursorTheme << "\"\n"
         << "\n"
         << "# Gamescope backend: auto (DRM on a VT), drm, or wayland (nested).\n"
         << "RCAN_GAMESCOPE_BACKEND=\"auto\"\n"
