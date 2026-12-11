@@ -11,6 +11,8 @@ Item {
     property string filter: "all"   // all | installed | missing | recent | favorites
     property string provider: "all" // all | steam | epic | gog | xbox
     property string searchQuery: ""
+    property bool detailsOpen: false
+    property var selectedGame: null
 
     readonly property var providers: unified ? unified.providers : []
 
@@ -378,7 +380,8 @@ Item {
                         glyph: modelData.provider.substring(0, 2).toUpperCase()
                         onActivated: {
                             view.currentIndex = index
-                            unified.launchGame(modelData.provider, modelData.gameId)
+                            screen.selectedGame = modelData
+                            screen.detailsOpen = true
                         }
                     }
 
@@ -427,4 +430,127 @@ Item {
             }
         }
     }
+
+    Rectangle {
+        anchors.fill: parent
+        z: 20
+        visible: screen.detailsOpen && screen.selectedGame !== null
+        color: "#e6000000"
+        Keys.onEscapePressed: screen.detailsOpen = false
+        Rectangle {
+            anchors.centerIn: parent
+            width: Math.min(parent.width * 0.88, theme.px(1120))
+            height: Math.min(parent.height * 0.86, theme.px(650))
+            radius: theme.radius
+            color: theme.surfaceRaised
+            border.color: theme.accent
+            clip: true
+            Row {
+                anchors.fill: parent
+                anchors.margins: theme.px(28)
+                spacing: theme.px(28)
+                Item {
+                    width: parent.width * 0.43
+                    height: parent.height
+                    Image {
+                        anchors.fill: parent
+                        source: screen.selectedGame ? (screen.selectedGame.coverSource || "") : ""
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true
+                        cache: true
+                    }
+                    Text {
+                        anchors.centerIn: parent
+                        visible: !screen.selectedGame || !screen.selectedGame.coverSource
+                        text: screen.selectedGame ? screen.selectedGame.provider.toUpperCase() : ""
+                        color: theme.textDim
+                        font.pixelSize: theme.px(30)
+                        font.bold: true
+                    }
+                }
+                Column {
+                    width: parent.width * 0.57 - theme.px(28)
+                    height: parent.height
+                    spacing: theme.px(16)
+                    Text {
+                        width: parent.width
+                        text: screen.selectedGame ? screen.selectedGame.title : ""
+                        color: theme.text
+                        font.family: theme.fontFamily
+                        font.pixelSize: theme.px(34)
+                        font.bold: true
+                        wrapMode: Text.WordWrap
+                    }
+                    Text {
+                        text: screen.selectedGame ? screen.selectedGame.provider.toUpperCase() : ""
+                        color: theme.accent
+                        font.family: theme.fontFamily
+                        font.pixelSize: theme.bodySize
+                        font.bold: true
+                    }
+                    Text {
+                        text: screen.selectedGame ? (screen.selectedGame.installed ? "Yüklü" : "Yüklü değil") : ""
+                        color: theme.textDim
+                        font.family: theme.fontFamily
+                        font.pixelSize: theme.bodySize
+                    }
+                    Text {
+                        width: parent.width
+                        text: screen.selectedGame && screen.selectedGame.available
+                              ? "Bu oyun bağlı sağlayıcının istemcisi üzerinden açılır."
+                              : "Oyunu başlatmak için ilgili sağlayıcı istemcisinin kurulu olması gerekir."
+                        color: theme.textDim
+                        font.family: theme.fontFamily
+                        font.pixelSize: theme.hintSize
+                        wrapMode: Text.WordWrap
+                    }
+                    Rectangle {
+                        width: theme.px(220)
+                        height: theme.px(48)
+                        radius: theme.radiusSmall
+                        color: screen.selectedGame && screen.selectedGame.available ? theme.accent : theme.surface
+                        border.color: theme.divider
+                        opacity: screen.selectedGame && screen.selectedGame.available ? 1 : 0.5
+                        Text {
+                            anchors.centerIn: parent
+                            text: "OYUNU BAŞLAT"
+                            color: theme.bgTop
+                            font.family: theme.fontFamily
+                            font.pixelSize: theme.bodySize
+                            font.bold: true
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            enabled: screen.selectedGame && screen.selectedGame.available
+                            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ForbiddenCursor
+                            onClicked: {
+                                unified.launchGame(screen.selectedGame.provider, screen.selectedGame.gameId)
+                                screen.detailsOpen = false
+                            }
+                        }
+                    }
+                    Rectangle {
+                        width: theme.px(220)
+                        height: theme.px(42)
+                        radius: theme.radiusSmall
+                        color: theme.surface
+                        border.color: theme.divider
+                        Text {
+                            anchors.centerIn: parent
+                            text: "KAPAT"
+                            color: theme.text
+                            font.family: theme.fontFamily
+                            font.pixelSize: theme.hintSize
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: screen.detailsOpen = false
+                        }
+                    }
+                }
+            }
+        }
+    }
+
 }
