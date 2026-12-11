@@ -55,11 +55,12 @@ Item {
 
                     delegate: Rectangle {
                         required property var modelData
+                        property bool hovered: false
                         width: theme.px(180)
                         height: theme.px(40)
                         radius: theme.radiusSmall
-                        color: screen.mode === modelData.id ? theme.accentSoft : theme.surface
-                        border.color: screen.mode === modelData.id ? theme.accent : theme.divider
+                        color: screen.mode === modelData.id || hovered ? theme.accentSoft : theme.surface
+                        border.color: screen.mode === modelData.id || hovered ? theme.accent : theme.divider
 
                         Text {
                             anchors.centerIn: parent
@@ -71,6 +72,10 @@ Item {
 
                         MouseArea {
                             anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onEntered: parent.hovered = true
+                            onExited: parent.hovered = false
                             onClicked: screen.mode = modelData.id
                         }
                     }
@@ -138,6 +143,7 @@ Item {
                 MouseArea {
                     anchors.fill: parent
                     enabled: screen.mode === "cloud"
+                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                     onClicked: hub.launchStore("chromium-xcloud")
                 }
             }
