@@ -46,6 +46,15 @@ Item {
         }
     }
 
+    // Keep the D-pad/keyboard selection valid when filters or provider data
+    // change the number of visible cards.
+    onVisibleGamesChanged: {
+        if (visibleGames.length === 0)
+            view.currentIndex = -1
+        else if (view.currentIndex < 0 || view.currentIndex >= visibleGames.length)
+            view.currentIndex = 0
+    }
+
     Column {
         anchors.fill: parent
         spacing: theme.px(14)
@@ -223,6 +232,27 @@ Item {
                 model: screen.visibleGames
                 clip: true
                 focus: visible
+                activeFocusOnTab: true
+                keyNavigationEnabled: true
+                keyNavigationWraps: false
+                currentIndex: count > 0 ? 0 : -1
+
+                // GridView handles directional movement; these handlers make
+                // the selected game activatable with a controller or keyboard.
+                Keys.onReturnPressed: {
+                    if (currentIndex >= 0 && currentIndex < screen.visibleGames.length) {
+                        const game = screen.visibleGames[currentIndex]
+                        if (game.available && unified)
+                            unified.launchGame(game.provider, game.gameId)
+                    }
+                }
+                Keys.onEnterPressed: {
+                    if (currentIndex >= 0 && currentIndex < screen.visibleGames.length) {
+                        const game = screen.visibleGames[currentIndex]
+                        if (game.available && unified)
+                            unified.launchGame(game.provider, game.gameId)
+                    }
+                }
 
                 delegate: Item {
                     width: view.cellWidth
