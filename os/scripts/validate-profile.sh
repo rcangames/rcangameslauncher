@@ -152,7 +152,7 @@ if [[ -f "${PROFILE_DIR}/profiledef.sh" ]]; then
         # paths (/etc/shadow, /root) are created by pacstrap.
         case "$path" in
             # Produced by os/scripts/build-hub.sh, never committed to git.
-            /usr/share/icons/RCAN-*|/usr/share/icons/RCAN-*/cursors)
+            /usr/share/icons|/usr/share/icons/RCAN-*|/usr/share/icons/RCAN-*/cursors)
                 if [[ -e "${AIROOTFS}${path}" ]]; then
                     pass "file_permissions path exists (generated cursor theme): ${path}"
                 else
