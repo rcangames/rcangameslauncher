@@ -8,6 +8,7 @@ Item {
 
     property Theme theme
     property bool focused: false
+    property bool hovered: false
     property bool available: true
     property string title: ""
     property string subtitle: ""
@@ -93,7 +94,7 @@ Item {
             NumberAnimation { duration: 180; easing.type: Easing.OutBack }
         }
 
-        scale: card.focused ? 1.05 : 1.0
+        scale: card.focused ? 1.05 : (card.hovered ? 1.025 : 1.0)
 
         // Prefer real game artwork when a provider supplies it. If it is
         // missing or unavailable, show that provider's installed brand mark.
@@ -171,10 +172,22 @@ Item {
         }
     }
 
+    Rectangle {
+        anchors.fill: body
+        radius: body.radius
+        color: "transparent"
+        border.width: card.hovered && !card.focused ? Math.max(1, Math.round(2 * (card.theme ? card.theme.u : 1))) : 0
+        border.color: card.theme ? card.theme.brandYellow : "#F4C400"
+        opacity: card.hovered && !card.focused ? 0.9 : 0
+        z: 1
+    }
+
     MouseArea {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: card.available ? Qt.PointingHandCursor : Qt.ForbiddenCursor
+        onEntered: card.hovered = true
+        onExited: card.hovered = false
         onClicked: {
             if (!card.available)
                 return
