@@ -32,7 +32,7 @@ QtObject {
     readonly property color brandRed: "#F02D3A"
 
     // Semantic colours adapt to the selected contrast mode.
-    readonly property color accent: brandBlue
+    readonly property color accent: lightAppearance ? "#007da6" : brandBlue
     readonly property color accentSoft: lightAppearance ? "#d8f2fa" : (pureBlackAppearance ? "#073b4b" : "#07506A")
     readonly property color accentGlow: "#4012BDF2"
     readonly property color blue: brandBlue
@@ -43,9 +43,9 @@ QtObject {
     readonly property color text: lightAppearance ? "#171b22" : "#f5f6f8"
     readonly property color textDim: lightAppearance ? "#515b69" : "#a0a4b0"
     readonly property color textFaint: lightAppearance ? "#687383" : "#737987"
-    readonly property color ok: "#3ddc84"
-    readonly property color warn: brandYellow
-    readonly property color danger: brandRed
+    readonly property color ok: lightAppearance ? "#167a45" : "#3ddc84"
+    readonly property color warn: lightAppearance ? "#8a6500" : brandYellow
+    readonly property color danger: lightAppearance ? "#c52230" : brandRed
     readonly property color divider: lightAppearance ? "#d3dae3" : (pureBlackAppearance ? "#303030" : "#262a36")
 
     readonly property int displaySize: px(64)
