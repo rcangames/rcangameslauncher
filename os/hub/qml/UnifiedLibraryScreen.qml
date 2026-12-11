@@ -227,10 +227,8 @@ Item {
                         anchors.margins: theme.px(6)
                         theme: screen.theme
                         focused: GridView.isCurrentItem
-                        // Heroic can handle installation prompts for owned games too.
-                        available: modelData.installed
-                                   || modelData.provider === "epic"
-                                   || modelData.provider === "gog"
+                        // Backend verifies that the matching allow-list launcher exists.
+                        available: modelData.available
                         title: modelData.title
                         coverSource: modelData.provider === "steam"
                                      ? "https://cdn.cloudflare.steamstatic.com/steam/apps/" + modelData.gameId + "/library_600x900.jpg"
