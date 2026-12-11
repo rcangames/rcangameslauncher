@@ -127,6 +127,7 @@ void UnifiedGamingController::rebuildGames()
             m[QStringLiteral("gameId")] = g.value(QStringLiteral("appId"));
             m[QStringLiteral("provider")] = QStringLiteral("steam");
             m[QStringLiteral("installed")] = true;
+            m[QStringLiteral("available")] = !clientPath(QStringLiteral("steam")).isEmpty();
             m[QStringLiteral("recent")] = recentSteamIds.contains(g.value(QStringLiteral("appId")).toString());
             m[QStringLiteral("favorite")] = m_settings.value(
                 QStringLiteral("favorites/steam/") + g.value(QStringLiteral("appId")).toString(), false).toBool();
@@ -196,6 +197,8 @@ void UnifiedGamingController::rebuildGames()
                 m[QStringLiteral("gameId")] = appName;
                 m[QStringLiteral("provider")] = provider;
                 m[QStringLiteral("installed")] = installed;
+                // Heroic handles installation prompts for owned, uninstalled games.
+                m[QStringLiteral("available")] = !clientPath(provider).isEmpty();
                 m[QStringLiteral("recent")] = false;
                 m[QStringLiteral("favorite")] = m_settings.value(
                     QStringLiteral("favorites/") + provider + QLatin1Char('/') +
