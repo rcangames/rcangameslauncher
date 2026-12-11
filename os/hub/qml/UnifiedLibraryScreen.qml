@@ -111,6 +111,7 @@ Item {
                 spacing: theme.px(8)
 
                 Repeater {
+                    id: providerRepeater
                     // Keep an explicit way back to the combined library after
                     // selecting an individual provider.
                     model: [{ "id": "all", "title": "Tümü", "connected": true }].concat(screen.providers)
@@ -123,6 +124,30 @@ Item {
                         color: screen.provider === modelData.id ? theme.accentSoft : theme.surfaceRaised
                         border.color: screen.provider === modelData.id ? theme.accent : theme.divider
                         opacity: modelData.connected ? 1.0 : 0.45
+                        focus: screen.provider === modelData.id
+                        activeFocusOnTab: true
+
+                        Keys.onLeftPressed: {
+                            if (index > 0)
+                                providerRepeater.itemAt(index - 1).forceActiveFocus()
+                        }
+                        Keys.onRightPressed: {
+                            if (index < providerRepeater.count - 1)
+                                providerRepeater.itemAt(index + 1).forceActiveFocus()
+                        }
+                        Keys.onDownPressed: filterRepeater.itemAt(0).forceActiveFocus()
+                        Keys.onReturnPressed: {
+                            if (modelData.connected)
+                                screen.provider = modelData.id
+                            else if (unified)
+                                unified.connectProvider(modelData.id)
+                        }
+                        Keys.onEnterPressed: {
+                            if (modelData.connected)
+                                screen.provider = modelData.id
+                            else if (unified)
+                                unified.connectProvider(modelData.id)
+                        }
 
                         Text {
                             anchors.centerIn: parent
@@ -152,6 +177,7 @@ Item {
             spacing: theme.px(8)
 
             Repeater {
+                id: filterRepeater
                 model: [
                     { "id": "all", "label": "Tümü" },
                     { "id": "installed", "label": "Yüklü" },
@@ -167,6 +193,26 @@ Item {
                     radius: theme.radiusSmall
                     color: screen.filter === modelData.id ? theme.surfaceFocus : theme.surface
                     border.color: screen.filter === modelData.id ? theme.accent : theme.divider
+                    focus: screen.filter === modelData.id
+                    activeFocusOnTab: true
+
+                    Keys.onLeftPressed: {
+                        if (index > 0)
+                            filterRepeater.itemAt(index - 1).forceActiveFocus()
+                    }
+                    Keys.onRightPressed: {
+                        if (index < filterRepeater.count - 1)
+                            filterRepeater.itemAt(index + 1).forceActiveFocus()
+                    }
+                    Keys.onUpPressed: {
+                        const selected = providerRepeater.itemAt(
+                            Math.max(0, screen.providers.findIndex(p => p.id === screen.provider) + 1))
+                        if (selected)
+                            selected.forceActiveFocus()
+                    }
+                    Keys.onDownPressed: view.forceActiveFocus()
+                    Keys.onReturnPressed: screen.filter = modelData.id
+                    Keys.onEnterPressed: screen.filter = modelData.id
 
                     Text {
                         anchors.centerIn: parent
