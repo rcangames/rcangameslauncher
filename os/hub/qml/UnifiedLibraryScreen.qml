@@ -449,8 +449,12 @@ Item {
         activeFocusOnTab: true
         color: "#e6000000"
         onVisibleChanged: {
-            if (visible)
-                forceActiveFocus()
+            if (visible) {
+                if (screen.selectedGame && screen.selectedGame.provider !== "xbox")
+                    favoriteButton.forceActiveFocus()
+                else
+                    launchButton.forceActiveFocus()
+            }
         }
         Keys.onEscapePressed: screen.detailsOpen = false
         Keys.onPressed: event => {
