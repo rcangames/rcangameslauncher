@@ -105,7 +105,10 @@ Item {
                     width: theme.px(190)
                     height: theme.px(42)
                     radius: theme.radiusSmall
-                    color: theme.brandBlue
+                    property bool hovered: false
+                    color: hovered ? theme.surfaceFocus : theme.brandBlue
+                    border.width: hovered ? 2 : 0
+                    border.color: theme.accent
                     Text {
                         anchors.centerIn: parent
                         text: "Oyunu ekle"
@@ -116,6 +119,10 @@ Item {
                     }
                     MouseArea {
                         anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onEntered: parent.hovered = true
+                        onExited: parent.hovered = false
                         onClicked: {
                             hub.addLocalExeGame(screen.gameName, screen.gamePath, screen.prefixName)
                             screen.gameName = ""
@@ -186,16 +193,38 @@ Item {
                     Rectangle {
                         width: theme.px(92); height: theme.px(44)
                         anchors.verticalCenter: parent.verticalCenter
-                        radius: theme.radiusSmall; color: theme.brandBlue
-                        Text { anchors.centerIn: parent; text: "Başlat"; color: theme.bg; font.bold: true; font.pixelSize: theme.hintSize }
-                        MouseArea { anchors.fill: parent; onClicked: hub.launchLocalExeGame(modelData.id) }
+                        radius: theme.radiusSmall
+                        property bool hovered: false
+                        color: hovered ? theme.surfaceFocus : theme.brandBlue
+                        border.width: hovered ? 2 : 0
+                        border.color: theme.accent
+                        Text { anchors.centerIn: parent; text: "Başlat"; color: hovered ? theme.text : theme.bg; font.bold: true; font.pixelSize: theme.hintSize }
+                        MouseArea {
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onEntered: parent.hovered = true
+                            onExited: parent.hovered = false
+                            onClicked: hub.launchLocalExeGame(modelData.id)
+                        }
                     }
                     Rectangle {
                         width: theme.px(92); height: theme.px(44)
                         anchors.verticalCenter: parent.verticalCenter
-                        radius: theme.radiusSmall; color: theme.surfaceFocus
-                        Text { anchors.centerIn: parent; text: "Kaldır"; color: theme.brandRed; font.pixelSize: theme.hintSize }
-                        MouseArea { anchors.fill: parent; onClicked: hub.removeLocalExeGame(modelData.id) }
+                        radius: theme.radiusSmall
+                        property bool hovered: false
+                        color: hovered ? theme.surfaceRaised : theme.surfaceFocus
+                        border.width: hovered ? 2 : 0
+                        border.color: theme.danger
+                        Text { anchors.centerIn: parent; text: "Kaldır"; color: theme.danger; font.pixelSize: theme.hintSize }
+                        MouseArea {
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onEntered: parent.hovered = true
+                            onExited: parent.hovered = false
+                            onClicked: hub.removeLocalExeGame(modelData.id)
+                        }
                     }
                 }
             }
