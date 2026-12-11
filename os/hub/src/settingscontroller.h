@@ -1,8 +1,8 @@
-// RCAN Games Hub - display settings client (Module 3)
+// RCAN Games Hub - display and cursor settings client (Module 3)
 //
 // /etc/rcan/session.conf is root-owned and not writable by the player, so the
 // Hub never touches the file: it reads it (0644) and asks rcan-helper to write
-// a new one. The helper validates the same value sets that are offered here.
+// a new one. The helper validates the same display and cursor values offered here.
 
 #pragma once
 
