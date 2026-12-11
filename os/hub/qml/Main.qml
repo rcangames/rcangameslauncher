@@ -310,13 +310,15 @@ Window {
                         id: navItem
                         required property int index
                         required property string modelData
+                        property bool hovered: false
 
                         width: rail.width - theme.margin * 1.5
                         height: theme.px(64)
                         radius: theme.radiusSmall
-                        color: window.screenIndex === index ? theme.surfaceFocus : "transparent"
-                        border.width: window.screenIndex === index ? 2 : 0
-                        border.color: theme.accent
+                        color: window.screenIndex === index ? theme.surfaceFocus
+                             : (hovered ? theme.surface : "transparent")
+                        border.width: window.screenIndex === index ? 2 : (hovered ? 1 : 0)
+                        border.color: window.screenIndex === index ? theme.accent : theme.brandYellow
 
                         Rectangle {
                             width: theme.px(5)
@@ -341,7 +343,10 @@ Window {
 
                         MouseArea {
                             anchors.fill: parent
+                            hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
+                            onEntered: navItem.hovered = true
+                            onExited: navItem.hovered = false
                             onClicked: window.screenIndex = navItem.index
                         }
                     }
