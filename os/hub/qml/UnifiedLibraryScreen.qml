@@ -253,6 +253,16 @@ Item {
                             unified.launchGame(game.provider, game.gameId)
                     }
                 }
+                Keys.onPressed: event => {
+                    if (event.key === Qt.Key_F
+                            && currentIndex >= 0
+                            && currentIndex < screen.visibleGames.length) {
+                        const game = screen.visibleGames[currentIndex]
+                        if (unified)
+                            unified.toggleFavorite(game.provider, game.gameId)
+                        event.accepted = true
+                    }
+                }
 
                 delegate: Item {
                     width: view.cellWidth
@@ -270,6 +280,7 @@ Item {
                                      ? "https://cdn.cloudflare.steamstatic.com/steam/apps/" + modelData.gameId + "/library_600x900.jpg"
                                      : ""
                         subtitle: modelData.provider.toUpperCase()
+                                  + " • " + (modelData.installed ? "YÜKLÜ" : "YÜKLÜ DEĞİL")
                         glyph: modelData.provider.substring(0, 2).toUpperCase()
                         onActivated: unified.launchGame(modelData.provider, modelData.gameId)
                     }
