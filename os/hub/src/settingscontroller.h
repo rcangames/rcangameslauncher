@@ -21,6 +21,7 @@ class SettingsController : public QObject
     Q_PROPERTY(bool hdr READ hdr NOTIFY settingsChanged)
     Q_PROPERTY(QString scaler READ scaler NOTIFY settingsChanged)
     Q_PROPERTY(QString cursorTheme READ cursorTheme NOTIFY settingsChanged)
+    Q_PROPERTY(QString appearance READ appearance NOTIFY settingsChanged)
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
     Q_PROPERTY(bool restartRequired READ restartRequired NOTIFY restartRequiredChanged)
     Q_PROPERTY(QString message READ message NOTIFY messageChanged)
@@ -36,6 +37,7 @@ public:
     bool hdr() const { return m_hdr; }
     QString scaler() const { return m_scaler; }
     QString cursorTheme() const { return m_cursorTheme; }
+    QString appearance() const { return m_appearance; }
     bool busy() const { return m_busy; }
     bool restartRequired() const { return m_restartRequired; }
     QString message() const { return m_message; }
@@ -43,7 +45,8 @@ public:
 
     Q_INVOKABLE void reload();
     Q_INVOKABLE void apply(int width, int height, int refresh, bool adaptiveSync,
-                           bool hdr, const QString &scaler, const QString &cursorTheme);
+                           bool hdr, const QString &scaler, const QString &cursorTheme,
+                           const QString &appearance);
     Q_INVOKABLE void restartSession();
 
 signals:
@@ -65,6 +68,7 @@ private:
     bool m_hdr = false;
     QString m_scaler = QStringLiteral("fsr");
     QString m_cursorTheme = QStringLiteral("RCAN-Cyan");
+    QString m_appearance = QStringLiteral("rcan");
     bool m_busy = false;
     bool m_restartRequired = false;
     QString m_message;
