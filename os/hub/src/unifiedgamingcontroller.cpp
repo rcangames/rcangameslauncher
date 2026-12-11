@@ -44,9 +44,10 @@ QString UnifiedGamingController::clientPath(const QString &id) const
     if (id == QStringLiteral("steam"))
         return QFileInfo::exists(QStringLiteral("/usr/bin/steam")) ? QStringLiteral("/usr/bin/steam") : QString();
     if (id == QStringLiteral("epic") || id == QStringLiteral("gog")) {
-        if (QFileInfo::exists(QStringLiteral("/usr/bin/heroic"))) return QStringLiteral("/usr/bin/heroic");
-        if (QFileInfo::exists(QStringLiteral("/usr/local/bin/heroic"))) return QStringLiteral("/usr/local/bin/heroic");
-        return QString();
+        // Epic/GOG launches are routed through the fixed allow-list wrapper.
+        // Report availability only when that exact wrapper target exists.
+        const QString wrapper = QStringLiteral("/usr/local/bin/heroic");
+        return QFileInfo::exists(wrapper) ? wrapper : QString();
     }
     if (id == QStringLiteral("xbox"))
         return QFileInfo::exists(QStringLiteral("/usr/local/bin/rcan-xcloud"))
