@@ -40,7 +40,13 @@ Item {
 
     onVisibleChanged: {
         if (visible) {
-            view.forceActiveFocus()
+            const selectedProviderIndex = screen.provider === "all"
+                ? 0 : Math.max(0, screen.providers.findIndex(p => p.id === screen.provider) + 1)
+            const selectedProvider = providerRepeater.itemAt(selectedProviderIndex)
+            if (selectedProvider)
+                selectedProvider.forceActiveFocus()
+            else
+                view.forceActiveFocus()
             if (unified)
                 unified.refresh()
         }
@@ -126,7 +132,6 @@ Item {
                         border.color: (screen.provider === modelData.id || activeFocus)
                                       ? theme.accent : theme.divider
                         opacity: modelData.connected ? 1.0 : 0.45
-                        focus: screen.provider === modelData.id
                         activeFocusOnTab: true
 
                         Keys.onLeftPressed: {
@@ -200,7 +205,6 @@ Item {
                            ? theme.surfaceFocus : theme.surface
                     border.color: (screen.filter === modelData.id || activeFocus)
                                   ? theme.accent : theme.divider
-                    focus: screen.filter === modelData.id
                     activeFocusOnTab: true
 
                     Keys.onLeftPressed: {
