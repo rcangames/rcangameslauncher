@@ -360,10 +360,8 @@ Item {
                     }
                 }
                 Keys.onEnterPressed: {
-                    if (currentIndex >= 0 && currentIndex < screen.visibleGames.length) {
-                        screen.selectedGame = screen.visibleGames[currentIndex]
-                        screen.detailsOpen = true
-                    }
+                    if (currentIndex >= 0 && currentIndex < screen.visibleGames.length)
+                        screen.openGameDetails(screen.visibleGames[currentIndex])
                 }
                 Keys.onPressed: event => {
                     if (event.key === Qt.Key_F
@@ -451,12 +449,19 @@ Item {
         id: detailsOverlay
         anchors.fill: parent
         z: 20
-        visible: screen.detailsOpen && screen.selectedGame !== null
-        focus: visible
+        visible: (screen.detailsOpen || opacity > 0.01) && screen.selectedGame !== null
+        opacity: screen.detailsOpen ? 1 : 0
+        focus: screen.detailsOpen
         activeFocusOnTab: true
         color: "#e6000000"
+        Behavior on opacity {
+            NumberAnimation {
+                duration: theme.reduceMotion ? 0 : 160
+                easing.type: Easing.OutCubic
+            }
+        }
         onVisibleChanged: {
-            if (visible) {
+            if (visible && screen.detailsOpen) {
                 if (screen.selectedGame && screen.selectedGame.provider !== "xbox")
                     favoriteButton.forceActiveFocus()
                 else
@@ -480,6 +485,13 @@ Item {
             color: theme.surfaceRaised
             border.color: theme.accent
             clip: true
+            scale: screen.detailsOpen ? 1 : 0.975
+            Behavior on scale {
+                NumberAnimation {
+                    duration: theme.reduceMotion ? 0 : 160
+                    easing.type: Easing.OutCubic
+                }
+            }
             Row {
                 anchors.fill: parent
                 anchors.margins: theme.px(28)
