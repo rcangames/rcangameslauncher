@@ -109,6 +109,15 @@ bool HelperService::validateConfig(const QVariantMap &config, QString *error) co
         return false;
     }
 
+    static const QStringList appearances = {
+        QStringLiteral("rcan"), QStringLiteral("black"), QStringLiteral("white")};
+    const QString appearance = config.value(QStringLiteral("appearance"),
+                                             QStringLiteral("rcan")).toString();
+    if (!appearances.contains(appearance)) {
+        *error = QStringLiteral("desteklenmeyen görünüm: '%1'").arg(appearance);
+        return false;
+    }
+
     if (!config.contains(QStringLiteral("adaptiveSync"))
         || !config.contains(QStringLiteral("hdr"))) {
         *error = QStringLiteral("adaptiveSync ve hdr alanları zorunlu");
@@ -128,6 +137,8 @@ QString HelperService::renderConfig(const QVariantMap &config) const
     const QString scaler = config.value(QStringLiteral("scaler")).toString();
     const QString cursorTheme = config.value(QStringLiteral("cursorTheme"),
                                               QStringLiteral("RCAN-Cyan")).toString();
+    const QString appearance = config.value(QStringLiteral("appearance"),
+                                             QStringLiteral("rcan")).toString();
 
     QString text;
     QTextStream out(&text);
@@ -159,6 +170,7 @@ QString HelperService::renderConfig(const QVariantMap &config) const
         << "# Scaler for non-native resolutions: fsr, nis, integer, stretch, none.\n"
         << "RCAN_SCALER=\"" << scaler << "\"\n"
         << "RCAN_CURSOR_THEME=\"" << cursorTheme << "\"\n"
+        << "RCAN_APPEARANCE=\"" << appearance << "\"\n"
         << "\n"
         << "# Gamescope backend: auto (DRM on a VT), drm, or wayland (nested).\n"
         << "RCAN_GAMESCOPE_BACKEND=\"auto\"\n"
