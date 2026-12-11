@@ -15,6 +15,7 @@ Item {
     property int refreshIndex: 0
     property int scalerIndex: 0
     property int cursorIndex: 0
+    property int appearanceIndex: 0
     property bool vrr: true
     property bool hdr: false
 
@@ -29,6 +30,8 @@ Item {
     readonly property var scalers: ["fsr", "nis", "integer", "stretch", "none"]
     readonly property var cursorThemes: ["RCAN-Cyan", "RCAN-Red", "RCAN-Yellow"]
     readonly property var cursorThemeLabels: ["Deniz mavisi", "Kırmızı", "Sarı"]
+    readonly property var appearances: ["rcan", "black", "white"]
+    readonly property var appearanceLabels: ["RCAN koyu", "Tam siyah", "Beyaz"]
 
     ListModel { id: rows }
 
@@ -52,6 +55,8 @@ Item {
 
         scalerIndex = Math.max(0, scalers.indexOf(rcanSettings.scaler))
         cursorIndex = Math.max(0, cursorThemes.indexOf(rcanSettings.cursorTheme))
+        appearanceIndex = Math.max(0, appearances.indexOf(rcanSettings.appearance))
+        theme.appearance = appearances[appearanceIndex]
         vrr = rcanSettings.adaptiveSync
         hdr = rcanSettings.hdr
         rebuild()
@@ -66,6 +71,7 @@ Item {
         rows.append({ "kind": "value", "label": "HDR", "value": hdr ? "Açık" : "Kapalı" })
         rows.append({ "kind": "value", "label": "Ölçekleyici", "value": scalers[scalerIndex].toUpperCase() })
         rows.append({ "kind": "value", "label": "Fare imleci", "value": cursorThemeLabels[cursorIndex] })
+        rows.append({ "kind": "value", "label": "Görünüm", "value": appearanceLabels[appearanceIndex] })
         rows.append({ "kind": "action", "label": "Kaydet ve uygula", "value": "" })
         rows.append({ "kind": "action", "label": "Oturumu yeniden başlat", "value": "" })
         list.currentIndex = Math.min(current, rows.count - 1)
@@ -84,6 +90,9 @@ Item {
             scalerIndex = (scalerIndex + delta + scalers.length) % scalers.length
         } else if (list.currentIndex === 5) {
             cursorIndex = (cursorIndex + delta + cursorThemes.length) % cursorThemes.length
+        } else if (list.currentIndex === 6) {
+            appearanceIndex = (appearanceIndex + delta + appearances.length) % appearances.length
+            theme.appearance = appearances[appearanceIndex]
         } else {
             return
         }
@@ -91,11 +100,11 @@ Item {
     }
 
     function activateCurrent() {
-        if (list.currentIndex === 6) {
+        if (list.currentIndex === 7) {
             rcanSettings.apply(resolutions[resIndex][0], resolutions[resIndex][1],
                                refreshes[refreshIndex], vrr, hdr, scalers[scalerIndex],
-                               cursorThemes[cursorIndex])
-        } else if (list.currentIndex === 7) {
+                               cursorThemes[cursorIndex], appearances[appearanceIndex])
+        } else if (list.currentIndex === 8) {
             rcanSettings.restartSession()
         }
     }
