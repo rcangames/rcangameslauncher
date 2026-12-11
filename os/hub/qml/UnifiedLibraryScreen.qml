@@ -161,6 +161,8 @@ Item {
 
                         MouseArea {
                             anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
                             onClicked: {
                                 parent.forceActiveFocus()
                                 if (modelData.connected)
@@ -229,6 +231,8 @@ Item {
 
                     MouseArea {
                         anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             parent.forceActiveFocus()
                             screen.filter = modelData.id
@@ -257,6 +261,12 @@ Item {
                         selected.forceActiveFocus()
                 }
                 Keys.onDownPressed: view.forceActiveFocus()
+                Keys.onEscapePressed: {
+                    if (screen.searchQuery.length > 0)
+                        screen.searchQuery = ""
+                    else
+                        window.goBack()
+                }
                 onAccepted: view.forceActiveFocus()
                 anchors.margins: theme.px(10)
                 verticalAlignment: TextInput.AlignVCenter
