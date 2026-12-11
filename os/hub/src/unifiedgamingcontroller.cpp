@@ -41,17 +41,20 @@ void UnifiedGamingController::saveAccounts()
 
 QString UnifiedGamingController::clientPath(const QString &id) const
 {
-    if (id == QStringLiteral("steam"))
-        return QFileInfo::exists(QStringLiteral("/usr/bin/steam")) ? QStringLiteral("/usr/bin/steam") : QString();
+    if (id == QStringLiteral("steam")) {
+        const QString binary = QStringLiteral("/usr/bin/steam");
+        return QFileInfo(binary).isExecutable() ? binary : QString();
+    }
     if (id == QStringLiteral("epic") || id == QStringLiteral("gog")) {
         // Epic/GOG launches are routed through the fixed allow-list wrapper.
         // Report availability only when that exact wrapper target exists.
         const QString wrapper = QStringLiteral("/usr/local/bin/heroic");
-        return QFileInfo::exists(wrapper) ? wrapper : QString();
+        return QFileInfo(wrapper).isExecutable() ? wrapper : QString();
     }
-    if (id == QStringLiteral("xbox"))
-        return QFileInfo::exists(QStringLiteral("/usr/local/bin/rcan-xcloud"))
-                   ? QStringLiteral("/usr/local/bin/rcan-xcloud") : QString();
+    if (id == QStringLiteral("xbox")) {
+        const QString launcher = QStringLiteral("/usr/local/bin/rcan-xcloud");
+        return QFileInfo(launcher).isExecutable() ? launcher : QString();
+    }
     return QString();
 }
 
