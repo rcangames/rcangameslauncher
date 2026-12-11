@@ -59,7 +59,7 @@ Item {
                 onTextChanged: screen.address = text
                 color: theme.text
                 selectionColor: theme.brandBlue
-                selectedTextColor: theme.bg
+                selectedTextColor: "#071018"
                 font.family: theme.fontFamily
                 font.pixelSize: theme.bodySize
                 clip: true
@@ -75,17 +75,24 @@ Item {
                 width: theme.px(150)
                 height: theme.px(54)
                 radius: theme.radiusSmall
-                color: theme.brandBlue
+                property bool hovered: false
+                color: hovered ? theme.surfaceFocus : theme.brandBlue
+                border.width: hovered ? 2 : 0
+                border.color: theme.accent
                 Text {
                     anchors.centerIn: parent
                     text: "Aç"
-                    color: theme.bg
+                    color: hovered ? theme.text : theme.bg
                     font.family: theme.fontFamily
                     font.pixelSize: theme.bodySize
                     font.bold: true
                 }
                 MouseArea {
                     anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onEntered: openButton.hovered = true
+                    onExited: openButton.hovered = false
                     onClicked: screen.openAddress()
                 }
             }
@@ -113,12 +120,13 @@ Item {
                 ]
                 delegate: Rectangle {
                     required property var modelData
+                    property bool hovered: false
                     width: theme.px(250)
                     height: theme.px(92)
                     radius: theme.radius
-                    color: theme.surfaceRaised
-                    border.width: 1
-                    border.color: theme.divider
+                    color: hovered ? theme.surfaceFocus : theme.surfaceRaised
+                    border.width: hovered ? 2 : 1
+                    border.color: hovered ? theme.accent : theme.divider
                     Text {
                         anchors.left: parent.left
                         anchors.leftMargin: theme.px(20)
@@ -140,6 +148,10 @@ Item {
                     }
                     MouseArea {
                         anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onEntered: parent.hovered = true
+                        onExited: parent.hovered = false
                         onClicked: {
                             screen.address = modelData.url
                             addressField.text = modelData.url
