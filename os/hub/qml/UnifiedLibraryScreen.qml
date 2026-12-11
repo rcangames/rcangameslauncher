@@ -14,6 +14,15 @@ Item {
     property bool detailsOpen: false
     property var selectedGame: null
 
+    function toggleSelectedFavorite() {
+        if (!screen.selectedGame || !unified
+                || screen.selectedGame.provider === "xbox")
+            return
+        const game = screen.selectedGame
+        unified.toggleFavorite(game.provider, game.gameId)
+        screen.selectedGame = Object.assign({}, game, { favorite: !game.favorite })
+    }
+
     readonly property var providers: unified ? unified.providers : []
 
     // Build a unified list from the connected providers (via unified backend).
@@ -439,7 +448,19 @@ Item {
         focus: visible
         activeFocusOnTab: true
         color: "#e6000000"
+        onVisibleChanged: {
+            if (visible)
+                forceActiveFocus()
+        }
         Keys.onEscapePressed: screen.detailsOpen = false
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_F
+                    && screen.selectedGame
+                    && screen.selectedGame.provider !== "xbox") {
+                screen.toggleSelectedFavorite()
+                event.accepted = true
+            }
+        }
         Keys.onReturnPressed: {
             if (screen.selectedGame && screen.selectedGame.available) {
                 unified.launchGame(screen.selectedGame.provider, screen.selectedGame.gameId)
@@ -520,8 +541,55 @@ Item {
                         wrapMode: Text.WordWrap
                     }
                     Rectangle {
+                        id: favoriteButton
+                        width: theme.px(220)
+                        height: theme.px(44)
+                        radius: theme.radiusSmall
+                        color: favoriteButton.activeFocus ? theme.surfaceFocus : theme.surface
+                        border.color: favoriteButton.activeFocus ? theme.accent : theme.divider
+                        opacity: screen.selectedGame && screen.selectedGame.provider !== "xbox" ? 1 : 0.45
+                        activeFocusOnTab: true
+                        Keys.onDownPressed: launchButton.forceActiveFocus()
+                        Keys.onReturnPressed: screen.toggleSelectedFavorite()
+                        Keys.onEnterPressed: screen.toggleSelectedFavorite()
+                        Text {
+                            anchors.centerIn: parent
+                            text: screen.selectedGame && screen.selectedGame.favorite
+                                  ? "★ FAVORİLERDEN ÇIKAR" : "☆ FAVORİLERE EKLE"
+                            color: theme.brandYellow
+                            font.family: theme.fontFamily
+                            font.pixelSize: theme.hintSize
+                            font.bold: true
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            enabled: screen.selectedGame && screen.selectedGame.provider !== "xbox"
+                            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ForbiddenCursor
+                            onClicked: {
+                                favoriteButton.forceActiveFocus()
+                                screen.toggleSelectedFavorite()
+                            }
+                        }
+                    }
+                    Rectangle {
+                        id: launchButton
                         width: theme.px(220)
                         height: theme.px(48)
+                        activeFocusOnTab: true
+                        Keys.onUpPressed: favoriteButton.forceActiveFocus()
+                        Keys.onDownPressed: closeButton.forceActiveFocus()
+                        Keys.onReturnPressed: {
+                            if (screen.selectedGame && screen.selectedGame.available) {
+                                unified.launchGame(screen.selectedGame.provider, screen.selectedGame.gameId)
+                                screen.detailsOpen = false
+                            }
+                        }
+                        Keys.onEnterPressed: {
+                            if (screen.selectedGame && screen.selectedGame.available) {
+                                unified.launchGame(screen.selectedGame.provider, screen.selectedGame.gameId)
+                                screen.detailsOpen = false
+                            }
+                        }
                         radius: theme.radiusSmall
                         color: screen.selectedGame && screen.selectedGame.available ? theme.accent : theme.surface
                         border.color: theme.divider
@@ -545,8 +613,13 @@ Item {
                         }
                     }
                     Rectangle {
+                        id: closeButton
                         width: theme.px(220)
                         height: theme.px(42)
+                        activeFocusOnTab: true
+                        Keys.onUpPressed: launchButton.forceActiveFocus()
+                        Keys.onReturnPressed: screen.detailsOpen = false
+                        Keys.onEnterPressed: screen.detailsOpen = false
                         radius: theme.radiusSmall
                         color: theme.surface
                         border.color: theme.divider
