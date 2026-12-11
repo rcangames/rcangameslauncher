@@ -287,6 +287,9 @@ Item {
 
                     MouseArea {
                         anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onEntered: list.currentIndex = row.index
                         onClicked: {
                             list.currentIndex = row.index
                             screen.activate(row.index)
