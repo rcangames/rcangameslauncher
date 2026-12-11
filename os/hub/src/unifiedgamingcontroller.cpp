@@ -194,10 +194,33 @@ void UnifiedGamingController::rebuildGames()
                 const bool installed = g.contains(QStringLiteral("is_installed"))
                     ? g.value(QStringLiteral("is_installed")).toBool()
                     : g.value(QStringLiteral("isInstalled")).toBool(false);
+
+                // Heroic GameInfo exposes artwork as art_cover/art_square.
+                // Prefer the cover; use square art as a fallback. Convert
+                // filesystem paths to file URLs while preserving remote URLs.
+                QString artwork = g.value(QStringLiteral("art_cover")).toString();
+                if (artwork.isEmpty() || artwork == QStringLiteral("fallback"))
+                    artwork = g.value(QStringLiteral("art_square")).toString();
+                if (!artwork.isEmpty() && artwork != QStringLiteral("fallback")) {
+                    const QUrl artworkUrl(artwork);
+                    if (artworkUrl.scheme().isEmpty()) {
+                        const QFileInfo artworkFile(artwork);
+                        if (artworkFile.exists() && artworkFile.isFile())
+                            artwork = QUrl::fromLocalFile(artworkFile.absoluteFilePath()).toString();
+                        else
+                            artwork.clear();
+                    } else if (artworkUrl.scheme() != QStringLiteral("http")
+                               && artworkUrl.scheme() != QStringLiteral("https")
+                               && artworkUrl.scheme() != QStringLiteral("file")) {
+                        artwork.clear();
+                    }
+                }
+
                 QVariantMap m;
                 m[QStringLiteral("title")] = title;
                 m[QStringLiteral("gameId")] = appName;
                 m[QStringLiteral("provider")] = provider;
+                m[QStringLiteral("coverSource")] = artwork;
                 m[QStringLiteral("installed")] = installed;
                 // Heroic handles installation prompts for owned, uninstalled games.
                 m[QStringLiteral("available")] = !clientPath(provider).isEmpty();
