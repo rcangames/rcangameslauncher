@@ -121,8 +121,10 @@ Item {
                         width: theme.px(110)
                         height: theme.px(34)
                         radius: theme.radiusSmall
-                        color: screen.provider === modelData.id ? theme.accentSoft : theme.surfaceRaised
-                        border.color: screen.provider === modelData.id ? theme.accent : theme.divider
+                        color: (screen.provider === modelData.id || activeFocus)
+                               ? theme.accentSoft : theme.surfaceRaised
+                        border.color: (screen.provider === modelData.id || activeFocus)
+                                      ? theme.accent : theme.divider
                         opacity: modelData.connected ? 1.0 : 0.45
                         focus: screen.provider === modelData.id
                         activeFocusOnTab: true
@@ -192,8 +194,10 @@ Item {
                     width: theme.px(118)
                     height: theme.px(32)
                     radius: theme.radiusSmall
-                    color: screen.filter === modelData.id ? theme.surfaceFocus : theme.surface
-                    border.color: screen.filter === modelData.id ? theme.accent : theme.divider
+                    color: (screen.filter === modelData.id || activeFocus)
+                           ? theme.surfaceFocus : theme.surface
+                    border.color: (screen.filter === modelData.id || activeFocus)
+                                  ? theme.accent : theme.divider
                     focus: screen.filter === modelData.id
                     activeFocusOnTab: true
 
