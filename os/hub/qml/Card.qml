@@ -65,8 +65,8 @@ Item {
 
         scale: card.focused ? 1.05 : 1.0
 
-        // Monogram block, standing in for store artwork until Module 4 ships
-        // real cover art. It is drawn from the store id, never a fake image.
+        // Prefer real game artwork when a provider supplies it. If it is
+        // missing or unavailable, show that provider's installed brand mark.
         Rectangle {
             id: glyphBox
             width: card.theme ? card.theme.px(96) : 96
