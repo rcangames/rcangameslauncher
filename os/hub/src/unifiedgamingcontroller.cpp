@@ -215,11 +215,10 @@ void UnifiedGamingController::rebuildGames()
 
 void UnifiedGamingController::refresh()
 {
+    // Re-read Heroic metadata and current provider state without restarting
+    // HubController's asynchronous store-availability probe chain.
     rebuildProviders();
-    if (m_hub)
-        m_hub->refresh();
-    else
-        rebuildGames();
+    rebuildGames();
     m_status = QStringLiteral("Yenilendi");
     emit statusChanged();
 }
