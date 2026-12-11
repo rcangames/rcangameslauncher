@@ -33,7 +33,7 @@ elif flatpak info --system "$APP_ID" >/dev/null 2>&1; then
     FLATPAK_SCOPE="--system"
 else
     rcan_err "Heroic is not installed"
-    printf 'Heroic Games Launcher is not installed yet.\\nStart it from the Hub: Uyumluluk > Heroic kur.\\n' >&2
+    printf 'Heroic Games Launcher is not installed yet.\nStart it from the Hub: Uyumluluk > Heroic kur.\n' >&2
     exit 1
 fi
 
