@@ -5,6 +5,8 @@
 #include <QJsonObject>
 #include <QRegularExpression>
 
+#include <algorithm>
+
 InstallerController::InstallerController(QObject *parent) : QObject(parent)
 {
     connect(&m_process, &QProcess::readyReadStandardOutput, this, [this] {
@@ -102,6 +104,16 @@ void InstallerController::install(const QString &device, const QString &filesyst
     if (!device.startsWith(QLatin1String("/dev/"))
         || device.contains(QLatin1Char(' '))) {
         m_error = QStringLiteral("Geçersiz disk seçimi.");
+        emit errorChanged();
+        return;
+    }
+
+    const bool listedDisk = std::any_of(m_disks.cbegin(), m_disks.cend(),
+                                        [&device](const QVariant &entry) {
+        return entry.toMap().value(QStringLiteral("path")).toString() == device;
+    });
+    if (!listedDisk) {
+        m_error = QStringLiteral("Seçilen disk listelenen fiziksel diskler arasında değil. Diskleri yeniden tara.");
         emit errorChanged();
         return;
     }
