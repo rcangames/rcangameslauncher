@@ -34,6 +34,11 @@ Window {
                ? eligibleDisks[diskIndex].path : ""
     }
 
+    function selectedDiskLabel() {
+        return diskIndex >= 0 && diskIndex < eligibleDisks.length
+               ? eligibleDisks[diskIndex].label : "Disk seçilmedi"
+    }
+
     onEligibleDisksChanged: {
         if (diskIndex >= eligibleDisks.length)
             diskIndex = 0
@@ -169,7 +174,7 @@ Window {
                     Column {
                         anchors.fill: parent; anchors.margins: 22; spacing: 10
                         Text { text: "SİLİNECEK HEDEF"; color: window.red; font.bold: true; font.pixelSize: 15 }
-                        Text { text: window.selectedDisk(); color: "white"; font.pixelSize: 30; font.bold: true }
+                        Text { text: window.selectedDiskLabel(); color: "white"; font.pixelSize: 22; font.bold: true; wrapMode: Text.WordWrap }
                         Text { text: "Bu diskteki tüm bölümler ve dosyalar kalıcı olarak silinecek."; color: window.muted; font.pixelSize: 17; wrapMode: Text.WordWrap }
                     }
                 }
