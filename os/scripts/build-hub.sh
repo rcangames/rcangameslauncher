@@ -109,6 +109,9 @@ done
 [[ -f "${STAGE_DIR}/usr/local/share/rcan/hub/Main.qml" ]] \
     || die "build did not install the QML files"
 
+[[ -s "${STAGE_DIR}/usr/local/share/rcan/hub/Installer.qml" ]] \
+    || die "build did not install Installer.qml"
+
 for logo in steam.svg epic.svg gog.svg xbox.svg; do
     [[ -s "${STAGE_DIR}/usr/local/share/rcan/logos/${logo}" ]] \
         || die "build did not install platform logo: ${logo}"
