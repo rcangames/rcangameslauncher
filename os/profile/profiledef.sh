@@ -82,6 +82,7 @@ file_permissions=(
   ["/etc/locale.conf"]="0:0:644"
   ["/etc/vconsole.conf"]="0:0:644"
   ["/etc/hostname"]="0:0:644"
+  ["/etc/modprobe.d/rcan-nvidia.conf"]="0:0:644"
   ["/etc/os-release"]="0:0:644"
   ["/etc/fstab"]="0:0:644"
   ["/usr/local/bin/rcan-session"]="0:0:755"
