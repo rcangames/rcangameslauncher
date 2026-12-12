@@ -962,7 +962,7 @@ for entry in "${PROFILE_DIR}"/efiboot/loader/entries/*.conf; do
     if grep -q '%KERNEL_PARAMS%' "$entry"; then
         pass "${name}: injects %KERNEL_PARAMS%"
     else
-        warn "${name}: does not include %KERNEL_PARAMS% (AppArmor and NVIDIA modeset would be lost)"
+        warn "${name}: does not include %KERNEL_PARAMS% (AppArmor boot parameters would be lost)"
     fi
 done
 
@@ -2270,7 +2270,7 @@ for entry in "${PROFILE_DIR}"/efiboot/loader/entries/*.conf; do
     if grep -q '%KERNEL_PARAMS%' "$entry"; then
         pass "${name}: injects %KERNEL_PARAMS%"
     else
-        warn "${name}: does not include %KERNEL_PARAMS% (AppArmor and NVIDIA modeset would be lost)"
+        warn "${name}: does not include %KERNEL_PARAMS% (AppArmor boot parameters would be lost)"
     fi
 done
 
