@@ -109,8 +109,15 @@ bool HelperService::validateConfig(const QVariantMap &config, QString *error) co
         return false;
     }
 
+    const int cursorSize = config.value(QStringLiteral("cursorSize"), 32).toInt();
+    if (!isOneOf(cursorSize, {32, 48, 64})) {
+        *error = QStringLiteral("desteklenmeyen imleç boyutu: %1").arg(cursorSize);
+        return false;
+    }
+
     static const QStringList appearances = {
         QStringLiteral("rcan"), QStringLiteral("black"), QStringLiteral("white")};
+    const int cursorSize = config.value(QStringLiteral("cursorSize"), 32).toInt();
     const QString appearance = config.value(QStringLiteral("appearance"),
                                              QStringLiteral("rcan")).toString();
     if (!appearances.contains(appearance)) {
@@ -170,6 +177,7 @@ QString HelperService::renderConfig(const QVariantMap &config) const
         << "# Scaler for non-native resolutions: fsr, nis, integer, stretch, none.\n"
         << "RCAN_SCALER=\"" << scaler << "\"\n"
         << "RCAN_CURSOR_THEME=\"" << cursorTheme << "\"\n"
+        << "RCAN_CURSOR_SIZE=" << cursorSize << "\n"
         << "RCAN_APPEARANCE=\"" << appearance << "\"\n"
         << "\n"
         << "# Gamescope backend: auto (DRM on a VT), drm, or wayland (nested).\n"
