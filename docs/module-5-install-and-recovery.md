@@ -15,7 +15,7 @@ sudo ./os/scripts/build-iso.sh              # Hub'ı derler, ISO'yu üretir, do�
 
 1. `check-dependencies.sh --require-root` — Arch host, araçlar, disk alanı,
    profil bütünlüğü, `pacman.conf` imza ayarı.
-2. `build-hub.sh` — `rcan-hub` + `rcan-helper` profile kopyalanır.
+2. `build-hub.sh` — `rcan-hub`, `rcan-helper` ve `rcan-installer` derlenip profile kopyalanır.
 3. `mkarchiso -v` — çıktı `out/rcan-games-os-<tarih>-x86_64.iso`.
 4. ISO içeriği kontrolü (kernel, `airootfs.sfs`, etiket).
 5. `sha256sum` → `.iso.sha256`.
@@ -44,13 +44,31 @@ vardır.
 | RCAN Games OS | Normal canlı oturum |
 | Recovery console | root girişi (`rcan.recovery=1`) |
 | Developer console | parolasız root kabuğu (`rcan.dev.console=1`, **yalnız canlı**) |
-| Install to disk | `rcan.install=1` → kurulum konsolu |
+| Install to disk | `rcan.install=1` → tam ekran grafik kurulum sihirbazı; grafik başlatılamazsa metin konsolu |
 
 GRUB eklenmedi: mevcut systemd-boot yolu Archiso'nun desteklediği ve test
 edilebilir yoldur. GRUB yapılandırması bu ortamda denenmeden ISO'ya konursa
 makine açılmaz hale gelebilirdi.
 
-## 2. Kurulum (`rcan-install`)
+## 2. Grafik kurulum arayüzü
+
+Canlı ISO'daki **Install to disk** girdisi `rcan-installer` uygulamasını
+Gamescope içinde açar. Sihirbaz diskleri `lsblk` ile listeler; Btrfs/Ext4,
+oyun bölümü, swap ve makine adı seçeneklerini sunar. Son onay ekranında hedef
+disk ve tüm verilerin silineceği açıkça gösterilir.
+
+Arayüz ayrı bir bölümleme motoru değildir: root yetkisiyle mevcut
+`rcan-install` betiğini çağırır. Böylece GUI ve CLI aynı disk güvenlik
+kontrollerini, UEFI kurulum yolunu ve hata yönetimini kullanır. Gamescope veya
+grafik arayüz açılamazsa `rcan-installer-session` metin tabanlı root kurulum
+konsoluna geri döner.
+
+Grafik kurulum süreci TTY üzerinden parola istemez; bu nedenle kurulum
+sonrasında root hesabı kilitli kalır. Recovery konsoluna parola ile erişmek
+gerekiyorsa ilk açılıştan sonra Güvenli Mod'da `passwd root` çalıştırılmalıdır.
+GUI ve gerçek donanım testi tamamlanmadan bu yol üretim için doğrulanmış sayılmaz.
+
+## 3. CLI kurulum motoru (`rcan-install`)
 
 ```bash
 rcan-install list
@@ -113,7 +131,7 @@ Canlı ISO ile kurulu sistem farkı: canlı kök squashfs + tmpfs overlay'dir ve
 her açılışta sıfırlanır; kurulu sistemde kök btrfs/ext4'tür, `/opt/rcan/installed`
 işareti vardır ve `rcan_is_live`/`rcan_is_installed` bunu ayırır.
 
-## 3. Kurtarma (`rcan-recovery`)
+## 4. Kurtarma (`rcan-recovery`)
 
 | Komut | Görev |
 |---|---|
@@ -134,7 +152,7 @@ olarak kopyalanır. Eski kök silinmez. Komut `ROLLBACK` yazılarak onaylanır.
 Kurtarma erişimi yalnız root iledir: recovery girdisi root parolası ister,
 `gamer` sudo çalıştıramaz.
 
-## 4. Güncelleme (`rcan-update`)
+## 5. Güncelleme (`rcan-update`)
 
 | Komut | Görev |
 |---|---|
@@ -158,7 +176,7 @@ Kurtarma erişimi yalnız root iledir: recovery girdisi root parolası ister,
   `last-result=success` yapar. Açılış hiç gelmezse işaret kalır — bu, son
   güncellemenin doğrulanmadığını gösterir.
 
-## 5. Bu ortamda yapılamayanlar
+## 6. Bu ortamda yapılamayanlar
 
 - ISO derlemesi: Arch + root + loop mount gerekir (bu VM Ubuntu, root yok).
 - UEFI açılış, diske kurulum, yeniden başlatma: gerçek/sanal makine gerekir.
