@@ -121,7 +121,7 @@ DISK_BYTES="$(lsblk -dnro SIZE --bytes -- "$DISK" 2>/dev/null || true)"
 [[ "$DISK_BYTES" =~ ^[0-9]+$ ]] || die "cannot determine the capacity of $DISK"
 MIN_GIB=32
 (( USE_GAMES )) && MIN_GIB=80
-(( SWAP_MODE == "partition" )) && MIN_GIB=$(( MIN_GIB + 8 ))
+[[ "$SWAP_MODE" == "partition" ]] && MIN_GIB=$(( MIN_GIB + 8 ))
 MIN_BYTES=$(( MIN_GIB * 1024 * 1024 * 1024 ))
 (( DISK_BYTES >= MIN_BYTES )) || die "$DISK is too small: need at least ${MIN_GIB} GiB for this layout, detected $(( DISK_BYTES / 1024 / 1024 / 1024 )) GiB"
 
