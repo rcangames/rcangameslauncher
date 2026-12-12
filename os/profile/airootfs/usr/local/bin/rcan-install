@@ -112,6 +112,19 @@ fi
 
 rcan_install_refuse_device "$DISK" "$LIVE_MEDIA" || exit 1
 
+# Refuse partitions, loop devices and undersized disks before wipefs/parted.
+# The previous flow could erase a disk and only then discover that the fixed
+# 64-GiB games partition (or the root partition) did not fit.
+DISK_TYPE="$(lsblk -dnro TYPE -- "$DISK" 2>/dev/null || true)"
+[[ "$DISK_TYPE" == "disk" ]] || die "$DISK must be a whole disk (detected type: ${DISK_TYPE:-unknown})"
+DISK_BYTES="$(lsblk -dnro SIZE --bytes -- "$DISK" 2>/dev/null || true)"
+[[ "$DISK_BYTES" =~ ^[0-9]+$ ]] || die "cannot determine the capacity of $DISK"
+MIN_GIB=32
+(( USE_GAMES )) && MIN_GIB=80
+(( SWAP_MODE == "partition" )) && MIN_GIB=$(( MIN_GIB + 8 ))
+MIN_BYTES=$(( MIN_GIB * 1024 * 1024 * 1024 ))
+(( DISK_BYTES >= MIN_BYTES )) || die "$DISK is too small: need at least ${MIN_GIB} GiB for this layout, detected $(( DISK_BYTES / 1024 / 1024 / 1024 )) GiB"
+
 rcan_have efibootmgr || die "efibootmgr is missing (needed for the UEFI install)"
 rcan_have bootctl || die "bootctl is missing (systemd is incomplete on this image)"
 [[ -d /sys/firmware/efi ]] || die "this machine booted in BIOS mode; the installer supports UEFI only"
