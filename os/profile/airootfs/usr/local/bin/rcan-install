@@ -315,7 +315,7 @@ chown -R "$(id -u gamer):$(id -g gamer)" "$ROOT_MOUNT/home/gamer" 2>/dev/null ||
 # ---- initramfs -------------------------------------------------------------
 rcan_log "building the initramfs for the installed kernel"
 KERNEL_ARGS="rw quiet loglevel=3 nowatchdog apparmor=1 security=apparmor"
-KERNEL_ARGS="$KERNEL_ARGS lsm=landlock,lockdown,yaml,integrity,apparmor,bpf nvidia_drm.modeset=1 nvidia_drm.fbdev=1"
+KERNEL_ARGS="$KERNEL_ARGS lsm=landlock,lockdown,yama,integrity,apparmor,bpf nvidia_drm.modeset=1 nvidia_drm.fbdev=1"
 if [[ "$FILESYSTEM" == "btrfs" ]]; then
     KERNEL_ARGS="$KERNEL_ARGS rootflags=subvol=@"
 fi
