@@ -30,14 +30,15 @@ void UnifiedGamingController::loadAccounts()
 {
     for (const QString &id : { QStringLiteral("steam"), QStringLiteral("epic"),
                                QStringLiteral("gog"), QStringLiteral("xbox") }) {
-        m_connected[id] = m_settings.value(QStringLiteral("connected/") + id, false).toBool();
+        m_enabled[id] = m_settings.value(QStringLiteral("enabled/") + id,
+            m_settings.value(QStringLiteral("connected/") + id, false)).toBool();
     }
 }
 
 void UnifiedGamingController::saveAccounts()
 {
-    for (auto it = m_connected.cbegin(); it != m_connected.cend(); ++it)
-        m_settings.setValue(QStringLiteral("connected/") + it.key(), it.value());
+    for (auto it = m_enabled.cbegin(); it != m_enabled.cend(); ++it)
+        m_settings.setValue(QStringLiteral("enabled/") + it.key(), it.value());
     m_settings.sync();
 }
 
@@ -98,7 +99,7 @@ void UnifiedGamingController::rebuildProviders()
         QVariantMap m;
         m[QStringLiteral("id")] = p.id;
         m[QStringLiteral("title")] = p.title;
-        m[QStringLiteral("connected")] = m_connected.value(p.id, false);
+        m[QStringLiteral("enabled")] = m_enabled.value(p.id, false);
         m[QStringLiteral("clientInstalled")] = !clientPath(p.id).isEmpty();
         m_providers.append(m);
     }
@@ -120,7 +121,7 @@ void UnifiedGamingController::rebuildGames()
         }
     }
     // Steam
-    if (m_connected.value(QStringLiteral("steam"), false) && m_hub) {
+    if (m_enabled.value(QStringLiteral("steam"), false) && m_hub) {
         const QVariantList list = m_hub->steamGames();
         for (const auto &v : list) {
             const QVariantMap g = v.toMap();
@@ -138,7 +139,7 @@ void UnifiedGamingController::rebuildGames()
         }
     }
     // Epic/GOG from Heroic library (best effort)
-    if (m_connected.value(QStringLiteral("epic"), false) || m_connected.value(QStringLiteral("gog"), false)) {
+    if (m_enabled.value(QStringLiteral("epic"), false) || m_enabled.value(QStringLiteral("gog"), false)) {
         const QString heroicConfig = QDir::homePath() + QStringLiteral("/.config/heroic");
         // Heroic stores game metadata under store/ or library/
         const QString flatpakHeroicConfig = QDir::homePath()
@@ -184,7 +185,7 @@ void UnifiedGamingController::rebuildGames()
                     provider = QStringLiteral("gog");
                 else
                     continue;
-                if (!m_connected.value(provider, false)) continue;
+                if (!m_enabled.value(provider, false)) continue;
                 const QString appName = g.value(QStringLiteral("app_name")).toString(
                     g.value(QStringLiteral("appName")).toString());
                 if (appName.isEmpty()) continue;
@@ -251,11 +252,11 @@ void UnifiedGamingController::connectProvider(const QString &id)
     const bool ok = !clientPath(id).isEmpty();
 
     if (ok) {
-        m_connected[id] = true;
+        m_enabled[id] = true;
         saveAccounts();
         rebuildProviders();
         rebuildGames();
-        emit message(QStringLiteral("%1 istemcisi hazır. Hesap oturumu ayrıca doğrulanmıyor; giriş durumunu istemcide kontrol edin.").arg(id));
+        emit message(QStringLiteral("%1 sağlayıcısı Birleşik Kütüphane'de etkinleştirildi. Hesap oturumu doğrulanmadı; girişinizi sağlayıcı istemcisinde kontrol edin.").arg(id));
         // Open the client so the user can sign in.
         openProviderClient(id);
     } else {
@@ -265,16 +266,16 @@ void UnifiedGamingController::connectProvider(const QString &id)
 
 void UnifiedGamingController::disconnectProvider(const QString &id)
 {
-    m_connected[id] = false;
+    m_enabled[id] = false;
     saveAccounts();
     rebuildProviders();
     rebuildGames();
-    emit message(QStringLiteral("%1 sağlayıcısı Birleşik Kütüphane görünümünden çıkarıldı.").arg(id));
+    emit message(QStringLiteral("%1 sağlayıcısı Birleşik Kütüphane görünümünde devre dışı bırakıldı.").arg(id));
 }
 
-bool UnifiedGamingController::isConnected(const QString &id) const
+bool UnifiedGamingController::isEnabled(const QString &id) const
 {
-    return m_connected.value(id, false);
+    return m_enabled.value(id, false);
 }
 
 void UnifiedGamingController::toggleFavorite(const QString &provider, const QString &gameId)
