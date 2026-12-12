@@ -627,6 +627,15 @@ else
     fail "installer data-loss protection is missing"
 fi
 
+if grep -q 'DISK_TYPE=.*lsblk' "${AIROOTFS}/usr/local/bin/rcan-install" \
+   && grep -q 'MIN_GIB=32' "${AIROOTFS}/usr/local/bin/rcan-install" \
+   && grep -q 'MIN_GIB=80' "${AIROOTFS}/usr/local/bin/rcan-install" \
+   && grep -q 'whole disk' "${AIROOTFS}/usr/local/bin/rcan-install"; then
+    pass "installer validates whole-disk target type and minimum capacity before erasing"
+else
+    fail "installer is missing whole-disk/capacity preflight before destructive operations"
+fi
+
 if grep -q 'mklabel gpt' "${AIROOTFS}/usr/local/bin/rcan-install" \
    && grep -q 'mkpart ESP' "${AIROOTFS}/usr/local/bin/rcan-install"; then
     pass "installer writes a GPT layout with an EFI system partition"
