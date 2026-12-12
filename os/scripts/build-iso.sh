@@ -106,7 +106,7 @@ fi
 # The session runs /usr/local/bin/rcan-hub, so the ISO is only useful with it
 # built. --no-hub exists for debugging a broken Hub build.
 if (( BUILD_HUB )); then
-    log "building RCAN Games Hub and rcan-helper"
+    log "building RCAN Games Hub, graphical installer and rcan-helper"
     "${SCRIPT_DIR}/build-hub.sh" || die "Hub build failed; the session would have no client"
 else
     log "WARNING: --no-hub given, the ISO will boot into the diagnostic status screen"
