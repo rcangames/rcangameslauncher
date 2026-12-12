@@ -18,6 +18,10 @@ Window {
     property bool gamesPartition: false
     property string hostName: "rcan-games"
     property bool acknowledgeErase: false
+    readonly property int minimumDiskGiB: (gamesPartition ? 80 : 32) + (swapMode === "partition" ? 8 : 0)
+    readonly property var eligibleDisks: installer.disks.filter(function(disk) {
+        return Number(disk.sizeBytes) >= minimumDiskGiB * 1024 * 1024 * 1024
+    })
 
     readonly property color cyan: "#29c9df"
     readonly property color red: "#ef4658"
@@ -26,8 +30,13 @@ Window {
     readonly property color muted: "#9aa9ba"
 
     function selectedDisk() {
-        return diskIndex >= 0 && diskIndex < installer.disks.length
-               ? installer.disks[diskIndex].path : ""
+        return diskIndex >= 0 && diskIndex < eligibleDisks.length
+               ? eligibleDisks[diskIndex].path : ""
+    }
+
+    onEligibleDisksChanged: {
+        if (diskIndex >= eligibleDisks.length)
+            diskIndex = 0
     }
 
     Rectangle {
@@ -116,12 +125,21 @@ Window {
                 ComboBox {
                     id: diskBox
                     Layout.fillWidth: true
-                    model: installer.disks
+                    model: window.eligibleDisks
                     textRole: "label"
                     currentIndex: window.diskIndex
                     onActivated: window.diskIndex = currentIndex
                 }
                 Button { text: "Diskleri yeniden tara"; onClicked: installer.refreshDisks() }
+                Text {
+                    Layout.fillWidth: true
+                    text: window.eligibleDisks.length === 0
+                          ? "Bu seçeneklerle en az " + window.minimumDiskGiB + " GiB kapasiteli uygun disk bulunamadı."
+                          : "Bu kurulum düzeni için gereken en düşük kapasite: " + window.minimumDiskGiB + " GiB."
+                    color: window.eligibleDisks.length === 0 ? window.red : window.muted
+                    wrapMode: Text.WordWrap
+                    font.pixelSize: 14
+                }
                 Text { text: "Dosya sistemi"; color: "white"; font.pixelSize: 18; font.bold: true }
                 RowLayout {
                     RadioButton { text: "Btrfs (önerilen)"; checked: window.filesystem === "btrfs"; onClicked: window.filesystem = "btrfs" }
@@ -218,5 +236,4 @@ Window {
         }
     }
 
-    Component.onCompleted: installer.refreshDisks()
 }
