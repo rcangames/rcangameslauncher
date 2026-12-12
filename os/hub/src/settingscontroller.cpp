@@ -95,7 +95,15 @@ void SettingsController::reload()
     m_cursorTheme = cursorThemes.contains(cursorThemeValue)
         ? cursorThemeValue : QStringLiteral("RCAN-Cyan");
 
+    const int cursorSizeValue = readValue(content, QStringLiteral("RCAN_CURSOR_SIZE")).toInt();
+    m_cursorSize = (cursorSizeValue == 32 || cursorSizeValue == 48 || cursorSizeValue == 64) ? cursorSizeValue : 32;
+
     const QString appearanceValue = readValue(content, QStringLiteral("RCAN_APPEARANCE"));
+    if (cursorSize != 32 && cursorSize != 48 && cursorSize != 64) {
+        setError(QStringLiteral("Desteklenmeyen imleç boyutu: %1").arg(cursorSize));
+        return;
+    }
+
     static const QStringList appearances = {
         QStringLiteral("rcan"), QStringLiteral("black"), QStringLiteral("white")};
     m_appearance = appearances.contains(appearanceValue)
@@ -105,7 +113,7 @@ void SettingsController::reload()
 
 void SettingsController::apply(int width, int height, int refresh, bool adaptiveSync,
                                bool hdr, const QString &scaler, const QString &cursorTheme,
-                               const QString &appearance)
+                               const QString &appearance, int cursorSize)
 {
     // Mirror of the helper's validation, so an invalid combination never leaves
     // the UI: the helper is still the authority.
@@ -159,6 +167,7 @@ void SettingsController::apply(int width, int height, int refresh, bool adaptive
     config.insert(QStringLiteral("hdr"), hdr);
     config.insert(QStringLiteral("scaler"), scaler);
     config.insert(QStringLiteral("cursorTheme"), cursorTheme);
+    config.insert(QStringLiteral("cursorSize"), cursorSize);
     config.insert(QStringLiteral("appearance"), appearance);
 
     setError(QString());
