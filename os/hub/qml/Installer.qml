@@ -176,8 +176,16 @@ Window {
                     Layout.fillWidth: true; Layout.fillHeight: true
                     TextArea { text: installer.output; readOnly: true; color: "#d5e1ec"; font.family: "monospace"; wrapMode: TextEdit.Wrap }
                 }
+                Text {
+                    visible: installer.finished && installer.succeeded
+                    Layout.fillWidth: true
+                    text: "Yeniden başlatmadan önce kurulum USB'sini çıkar. Kurtarma konsolu için root parolası varsayılan olarak kilitli kalır; gerekirse Güvenli Mod'da \"passwd root\" komutuyla parola belirle."
+                    color: window.yellow
+                    wrapMode: Text.WordWrap
+                    font.pixelSize: 15
+                }
                 Text { text: installer.error; color: window.red; wrapMode: Text.WordWrap }
-                Button { visible: installer.finished && installer.succeeded; text: "Bilgisayarı yeniden başlat"; onClicked: installer.reboot() }
+                Button { visible: installer.finished && installer.succeeded; text: "USB'yi çıkar ve yeniden başlat"; onClicked: installer.reboot() }
             }
 
             Item { Layout.fillHeight: true }
