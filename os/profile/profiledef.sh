@@ -45,10 +45,10 @@ bootstrap_tarball_compression=('zstd' '-c' '-T0' '--auto-threads=logical' '--lon
 # lsm=...                       -> archiso/Arch kernels build AppArmor but do
 #                                  not include it in CONFIG_LSM by default; the
 #                                  full list is required or AppArmor stays off.
-# nvidia_drm.modeset=1          -> mandatory for gamescope on the NVIDIA
-#                                  proprietary/open driver.
+# NVIDIA DRM KMS is configured through modprobe.d only when the NVIDIA module
+# exists; do not put vendor-specific parameters on every machine's command line.
 # nowatchdog                    -> no hardlockup detector threads, lower idle.
-kernel_params_x86_64="quiet loglevel=3 systemd.show_status=auto nowatchdog apparmor=1 security=apparmor lsm=landlock,lockdown,yama,integrity,apparmor,bpf nvidia_drm.modeset=1 nvidia_drm.fbdev=1"
+kernel_params_x86_64="quiet loglevel=3 systemd.show_status=auto nowatchdog apparmor=1 security=apparmor lsm=landlock,lockdown,yama,integrity,apparmor,bpf"
 
 # File ownership/mode overrides applied to the airootfs tree after it has been
 # copied into the ISO root. Only paths that exist in this profile are listed:
