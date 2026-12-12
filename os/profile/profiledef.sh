@@ -72,6 +72,7 @@ file_permissions=(
   ["/etc/systemd/system/rcan-security-check.service"]="0:0:644"
   ["/etc/systemd/system/rcan-recovery-getty.service"]="0:0:644"
   ["/etc/systemd/system/rcan-dev-console.service"]="0:0:644"
+  ["/etc/systemd/system/rcan-safe-getty.service"]="0:0:644"
   ["/etc/systemd/system/greetd.service.d/10-rcan.conf"]="0:0:644"
   ["/etc/sysusers.d/rcan.conf"]="0:0:644"
   ["/etc/tmpfiles.d/rcan.conf"]="0:0:644"
