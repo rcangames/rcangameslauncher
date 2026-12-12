@@ -114,6 +114,14 @@ if [[ -f "${PROFILE_DIR}/profiledef.sh" ]]; then
         esac
     done
 
+    case "$KPARAMS" in
+        *"lsm="*"yama"*) pass "kernel LSM list includes Yama" ;;
+        *) fail "kernel LSM list is missing Yama (expected lsm=...yama...)" ;;
+    esac
+    case "$KPARAMS" in
+        *"yaml"*) fail "kernel LSM list contains the invalid 'yaml' entry; use 'yama'" ;;
+    esac
+
     (( NUM_PERMS > 0 )) && pass "file_permissions entries: ${NUM_PERMS}" || warn "file_permissions is empty"
 else
     fail "profiledef.sh not found"
