@@ -99,11 +99,6 @@ void SettingsController::reload()
     m_cursorSize = (cursorSizeValue == 32 || cursorSizeValue == 48 || cursorSizeValue == 64) ? cursorSizeValue : 32;
 
     const QString appearanceValue = readValue(content, QStringLiteral("RCAN_APPEARANCE"));
-    if (cursorSize != 32 && cursorSize != 48 && cursorSize != 64) {
-        setError(QStringLiteral("Desteklenmeyen imleç boyutu: %1").arg(cursorSize));
-        return;
-    }
-
     static const QStringList appearances = {
         QStringLiteral("rcan"), QStringLiteral("black"), QStringLiteral("white")};
     m_appearance = appearances.contains(appearanceValue)
@@ -141,6 +136,11 @@ void SettingsController::apply(int width, int height, int refresh, bool adaptive
         QStringLiteral("RCAN-Cyan"), QStringLiteral("RCAN-Red"), QStringLiteral("RCAN-Yellow")};
     if (!cursorThemes.contains(cursorTheme)) {
         setError(QStringLiteral("Desteklenmeyen imleç teması: '%1'").arg(cursorTheme));
+        return;
+    }
+
+    if (cursorSize != 32 && cursorSize != 48 && cursorSize != 64) {
+        setError(QStringLiteral("Desteklenmeyen imleç boyutu: %1").arg(cursorSize));
         return;
     }
 
