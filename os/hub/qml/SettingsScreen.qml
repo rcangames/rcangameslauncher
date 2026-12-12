@@ -15,6 +15,7 @@ Item {
     property int refreshIndex: 0
     property int scalerIndex: 0
     property int cursorIndex: 0
+    property int cursorSizeIndex: 0
     property int appearanceIndex: 0
     property bool vrr: true
     property bool hdr: false
@@ -30,6 +31,7 @@ Item {
     readonly property var scalers: ["fsr", "nis", "integer", "stretch", "none"]
     readonly property var cursorThemes: ["RCAN-Cyan", "RCAN-Red", "RCAN-Yellow"]
     readonly property var cursorThemeLabels: ["Deniz mavisi", "Kırmızı", "Sarı"]
+    readonly property var cursorSizes: [32, 48, 64]
     readonly property var appearances: ["rcan", "black", "white"]
     readonly property var appearanceLabels: ["RCAN koyu", "Tam siyah", "Beyaz"]
 
@@ -55,6 +57,7 @@ Item {
 
         scalerIndex = Math.max(0, scalers.indexOf(rcanSettings.scaler))
         cursorIndex = Math.max(0, cursorThemes.indexOf(rcanSettings.cursorTheme))
+        cursorSizeIndex = Math.max(0, cursorSizes.indexOf(rcanSettings.cursorSize))
         appearanceIndex = Math.max(0, appearances.indexOf(rcanSettings.appearance))
         theme.appearance = appearances[appearanceIndex]
         vrr = rcanSettings.adaptiveSync
@@ -70,7 +73,8 @@ Item {
         rows.append({ "kind": "value", "label": "Değişken yenileme (VRR)", "value": vrr ? "Açık" : "Kapalı" })
         rows.append({ "kind": "value", "label": "HDR", "value": hdr ? "Açık" : "Kapalı" })
         rows.append({ "kind": "value", "label": "Ölçekleyici", "value": scalers[scalerIndex].toUpperCase() })
-        rows.append({ "kind": "value", "label": "Fare imleci", "value": cursorThemeLabels[cursorIndex] })
+        rows.append({ "kind": "value", "label": "Fare imleci rengi", "value": cursorThemeLabels[cursorIndex] })
+        rows.append({ "kind": "value", "label": "Fare imleci boyutu", "value": cursorSizes[cursorSizeIndex] + " px" })
         rows.append({ "kind": "value", "label": "Görünüm", "value": appearanceLabels[appearanceIndex] })
         rows.append({ "kind": "action", "label": "Kaydet ve uygula", "value": "" })
         rows.append({ "kind": "action", "label": "Oturumu yeniden başlat", "value": "" })
@@ -91,6 +95,8 @@ Item {
         } else if (list.currentIndex === 5) {
             cursorIndex = (cursorIndex + delta + cursorThemes.length) % cursorThemes.length
         } else if (list.currentIndex === 6) {
+            cursorSizeIndex = (cursorSizeIndex + delta + cursorSizes.length) % cursorSizes.length
+        } else if (list.currentIndex === 7) {
             appearanceIndex = (appearanceIndex + delta + appearances.length) % appearances.length
             theme.appearance = appearances[appearanceIndex]
         } else {
@@ -100,11 +106,12 @@ Item {
     }
 
     function activateCurrent() {
-        if (list.currentIndex === 7) {
+        if (list.currentIndex === 8) {
             rcanSettings.apply(resolutions[resIndex][0], resolutions[resIndex][1],
                                refreshes[refreshIndex], vrr, hdr, scalers[scalerIndex],
-                               cursorThemes[cursorIndex], appearances[appearanceIndex])
-        } else if (list.currentIndex === 8) {
+                               cursorThemes[cursorIndex], appearances[appearanceIndex],
+                               cursorSizes[cursorSizeIndex])
+        } else if (list.currentIndex === 9) {
             rcanSettings.restartSession()
         }
     }
@@ -234,7 +241,7 @@ Item {
                             width: theme.px(14)
                             height: width
                             radius: width / 2
-                            visible: model.label === "Fare imleci"
+                            visible: model.label === "Fare imleci rengi"
                             color: screen.cursorIndex === 0 ? theme.brandBlue
                                  : (screen.cursorIndex === 1 ? theme.brandRed : theme.brandYellow)
                             border.color: theme.text
