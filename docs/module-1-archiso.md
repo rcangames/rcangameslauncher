@@ -137,8 +137,10 @@ dosyalarının varlığını `isoinfo` ile doğrular, `.sha256` üretir.
    hazırdır; derleme çıktısı henüz üretilmemiştir.
 2. **Donanım testi yok.** AMD/Intel/NVIDIA, Wi-Fi, Bluetooth, ses ve kontrolcü
    testleri fiziksel cihaz gerektirir.
-3. **NVIDIA + gamescope** yalnızca `nvidia_drm.modeset=1` ile çalışır; bu parametre
-   tüm girdilere eklendi, ancak gerçek kartta doğrulanmadı.
+3. **NVIDIA + gamescope** için DRM KMS, NVIDIA modülü mevcutsa `modprobe.d`
+   üzerinden etkinleştirilir. NVIDIA parametreleri tüm donanımların kernel komut
+   satırına zorla eklenmez; eski AMD/Intel sistemlerinin açılışı vendor bayrağına
+   bağlı değildir. Gerçek NVIDIA kartında doğrulama hâlâ gereklidir.
 4. **BIOS/syslinux yolu** ikincil hedeftir ve test edilmedi.
 5. **Secure Boot imzalama yok.** UEFI girdileri imzasız; Secure Boot açık
    makinelerde elle kapatılmalı veya Modül 5'te kendi anahtarınızla imzalanmalı.
