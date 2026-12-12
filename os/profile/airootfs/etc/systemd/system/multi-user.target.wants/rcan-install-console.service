@@ -1,1 +1,27 @@
-../rcan-install-console.service
+[Unit]
+Description=RCAN Games OS graphical installer (live media only)
+Documentation=file:///usr/local/bin/rcan-install
+# Started only by the "Install RCAN Games OS" boot entry on the ISO. The entry
+# exists on removable media, never on the installed system, which is why an
+# automatic root shell is acceptable here.
+ConditionKernelCommandLine=rcan.install=1
+ConditionPathExists=/run/archiso
+After=systemd-user-sessions.service local-fs.target
+Conflicts=greetd.service rcan-recovery-getty.service rcan-dev-console.service
+
+[Service]
+Type=idle
+ExecStartPre=/usr/local/bin/rcan-status-screen --report
+ExecStart=/usr/local/bin/rcan-installer-session
+Restart=always
+RestartSec=2
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=no
+StandardInput=tty
+StandardOutput=tty
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
