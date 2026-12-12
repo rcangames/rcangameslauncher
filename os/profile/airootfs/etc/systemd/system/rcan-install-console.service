@@ -11,7 +11,6 @@ Conflicts=greetd.service rcan-recovery-getty.service rcan-dev-console.service
 
 [Service]
 Type=idle
-ExecStartPre=/usr/local/bin/rcan-status-screen --report
 ExecStart=/usr/local/bin/rcan-installer-session
 Restart=always
 RestartSec=2
