@@ -1,5 +1,5 @@
 [Unit]
-Description=RCAN Games OS installer console (live media only)
+Description=RCAN Games OS graphical installer (live media only)
 Documentation=file:///usr/local/bin/rcan-install
 # Started only by the "Install RCAN Games OS" boot entry on the ISO. The entry
 # exists on removable media, never on the installed system, which is why an
@@ -12,7 +12,7 @@ Conflicts=greetd.service rcan-recovery-getty.service rcan-dev-console.service
 [Service]
 Type=idle
 ExecStartPre=/usr/local/bin/rcan-status-screen --report
-ExecStart=-/usr/bin/agetty --noclear --autologin root tty1 linux
+ExecStart=/usr/local/bin/rcan-installer-session
 Restart=always
 RestartSec=2
 TTYPath=/dev/tty1
