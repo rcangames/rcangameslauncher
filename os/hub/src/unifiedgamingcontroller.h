@@ -31,7 +31,7 @@ public:
     Q_INVOKABLE void toggleFavorite(const QString &provider, const QString &gameId);
     Q_INVOKABLE void openProviderClient(const QString &id);
     Q_INVOKABLE QString clientPath(const QString &id) const;
-    Q_INVOKABLE bool isConnected(const QString &id) const;
+    Q_INVOKABLE bool isEnabled(const QString &id) const;
 
 signals:
     void providersChanged();
@@ -55,5 +55,5 @@ private:
     QVariantList m_games;
     QString m_status;
     // connected state per provider
-    QMap<QString, bool> m_connected;
+    QMap<QString, bool> m_enabled;
 };
