@@ -1,7 +1,7 @@
 # MODÜL 2 — Kilitli açılış, oturum ve güvenlik
 
-**Durum:** tamamlandı (statik doğrulama ve betik düzeyi testler geçti; donanım
-testi yapılmadı).
+**Durum:** uygulama ve entegrasyon çalışmaları sürüyor. Donanımda açılış,
+grafik oturumu, kontrolcü ve kurtarma akışı henüz doğrulanmadı.
 
 ---
 
@@ -43,16 +43,22 @@ systemd (PID 1)
 `greetd.service.d/10-rcan.conf` şunları ekler:
 
 ```ini
-ConditionKernelCommandLine=!rcan.recovery
-ConditionKernelCommandLine=!rcan.dev.console
-Conflicts=rcan-recovery-getty.service rcan-dev-console.service
+ConditionKernelCommandLine=!rcan.recovery=1
+ConditionKernelCommandLine=!rcan.dev.console=1
+ConditionKernelCommandLine=!rcan.install=1
+ConditionKernelCommandLine=!rcan.safe=1
+Conflicts=rcan-recovery-getty.service rcan-dev-console.service rcan-install-console.service rcan-safe-getty.service
 After=rcan-firstboot.service rcan-security-check.service
 StartLimitIntervalSec=120
 StartLimitBurst=10
 ```
 
-Bu üç mod birbirini dışlar: normal oyun oturumu, kurtarma konsolu, geliştirici
-konsolu.
+Bu modlar birbirini dışlar: normal oyun oturumu, kurtarma konsolu, geliştirici
+konsolu, kurulum konsolu ve Safe Mode bakım konsolu. UEFI kurulumunda Safe Mode
+`rcan.safe=1` ile seçilir; canlı medyada boş root parolası ilk açılışta kilitlendiği
+için bu açık seçim tty1'de yerel root bakım konsolunu otomatik açar. Bu, normal
+açılışta etkin değildir ve fiziksel erişimi olan kişiye karşı güvenlik sınırı
+olarak değerlendirilmemelidir.
 
 ---
 
@@ -61,7 +67,7 @@ konsolu.
 | Hesap | Amaç | Özellik |
 |---|---|---|
 | `gamer` | Tek oyuncu hesabı | UID 1000, `/bin/bash` (oturum betiği için), şifresi kilitli, gruplar: `video render input audio` |
-| `root` | Bakım | Varsayılan kilitli (`!`), yalnızca kurtarma konsolundan ve şifre kuruluysa |
+| `root` | Bakım | Varsayılan kilitli (`!`); normal kurtarma girişinde parola gerekir. Açıkça seçilen Safe Mode ve geliştirici/kurulum canlı medya modları yerel root konsolu açar. |
 
 `gamer` **şifre girmez**: greetd `default_session` doğrudan onun adına oturum
 açar. `/etc/pam.d/greetd` bu yüzden `pam_permit` kullanır — ancak bu yalnızca
@@ -188,8 +194,10 @@ kuralı şifresiz root'a dönüşmesin.
 | `rcan-firstboot.service` | `systemd-sysusers` sonrası grup/ev dizini/root kilidi; her açılışta idempotent |
 | `rcan-security-check.service` | Değişmezleri denetler, `/run/rcan/security.state` yazar; **başarısız olsa da boot'u durdurmaz** |
 | `greetd.service.d/10-rcan.conf` | Mod kapıları, başlatma sırası, rate limit |
-| `rcan-recovery-getty.service` | `rcan.recovery=1` iken tty1'de root login |
+| `rcan-recovery-getty.service` | `rcan.recovery=1` iken tty1'de root login (root parolası gerekir) |
+| `rcan-safe-getty.service` | `rcan.safe=1` iken tty1'de yerel root bakım konsolu (açık Safe Mode seçimi) |
 | `rcan-dev-console.service` | `rcan.dev.console=1` iken tty1'de şifresiz root shell (yalnız canlı medya) |
+| `rcan-install-console.service` | `rcan.install=1` iken canlı medyada kurulum konsolu |
 | Maskeler | `getty@tty1..6`, `console-getty` → `/dev/null` |
 | User birimleri | `pipewire.socket`, `pipewire-pulse.socket`, `wireplumber.service` |
 
