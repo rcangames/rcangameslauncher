@@ -76,6 +76,14 @@ if ! "${SCRIPT_DIR}/check-dependencies.sh" --require-root; then
     die "build host is not ready; fix the FAIL lines above"
 fi
 
+# Run the complete offline profile gate before compiling assets or invoking
+# mkarchiso. This catches broken units, boot flags, shell syntax and packaging
+# paths before an expensive image build begins.
+log "validating the complete OS profile"
+if ! bash "${SCRIPT_DIR}/validate-profile.sh"; then
+    die "profile validation failed; no ISO was built"
+fi
+
 for required in profiledef.sh packages.x86_64 pacman.conf airootfs efiboot syslinux; do
     [[ -e "${PROFILE_DIR}/${required}" ]] || die "profile is incomplete: missing ${required}"
 done
