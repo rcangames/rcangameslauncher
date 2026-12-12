@@ -756,6 +756,12 @@ else
     fail "build-iso.sh does not verify the image"
 fi
 
+if grep -q 'validate-profile.sh' "${SCRIPT_DIR}/build-iso.sh"; then
+    pass "build-iso.sh runs profile validation before image creation"
+else
+    fail "build-iso.sh can create an ISO without the profile validation gate"
+fi
+
 if grep -q 'btrfs subvolume snapshot' "${AIROOTFS}/usr/local/bin/rcan-update" \
    && grep -q 'rcan-update-boot-ok.service' "${AIROOTFS}/usr/local/bin/rcan-install"; then
     pass "updates snapshot the root and confirm the next boot"
