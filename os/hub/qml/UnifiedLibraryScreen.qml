@@ -142,7 +142,7 @@ Item {
                     id: providerRepeater
                     // Keep an explicit way back to the combined library after
                     // selecting an individual provider.
-                    model: [{ "id": "all", "title": "Tümü", "connected": true }].concat(screen.providers)
+                    model: [{ "id": "all", "title": "Tümü", "enabled": true }].concat(screen.providers)
 
                     delegate: Rectangle {
                         required property var modelData
@@ -153,7 +153,7 @@ Item {
                                ? theme.accentSoft : theme.surfaceRaised
                         border.color: (screen.provider === modelData.id || activeFocus)
                                       ? theme.accent : theme.divider
-                        opacity: modelData.connected ? 1.0 : 0.45
+                        opacity: modelData.enabled ? 1.0 : 0.45
                         activeFocusOnTab: true
 
                         Keys.onLeftPressed: {
@@ -166,13 +166,13 @@ Item {
                         }
                         Keys.onDownPressed: filterRepeater.itemAt(0).forceActiveFocus()
                         Keys.onReturnPressed: {
-                            if (modelData.connected)
+                            if (modelData.enabled)
                                 screen.provider = modelData.id
                             else if (unified)
                                 unified.connectProvider(modelData.id)
                         }
                         Keys.onEnterPressed: {
-                            if (modelData.connected)
+                            if (modelData.enabled)
                                 screen.provider = modelData.id
                             else if (unified)
                                 unified.connectProvider(modelData.id)
@@ -206,7 +206,7 @@ Item {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
                                 parent.forceActiveFocus()
-                                if (modelData.connected)
+                                if (modelData.enabled)
                                     screen.provider = modelData.id
                                 else if (unified)
                                     unified.connectProvider(modelData.id)
@@ -434,7 +434,7 @@ Item {
             Text {
                 anchors.centerIn: parent
                 visible: screen.visibleGames.length === 0
-                text: screen.providers.some(p => p.connected)
+                text: screen.providers.some(p => p.enabled)
                       ? "Bu görünümde eşleşen oyun bulunamadı."
                       : "Henüz bağlı bir oyun sağlayıcısı yok."
                 color: theme.textFaint
