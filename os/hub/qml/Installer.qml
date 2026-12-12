@@ -177,7 +177,7 @@ Window {
                     TextArea { text: installer.output; readOnly: true; color: "#d5e1ec"; font.family: "monospace"; wrapMode: TextEdit.Wrap }
                 }
                 Text { text: installer.error; color: window.red; wrapMode: Text.WordWrap }
-                Button { visible: installer.finished && installer.succeeded; text: "Bilgisayarı yeniden başlat"; onClicked: Qt.quit() }
+                Button { visible: installer.finished && installer.succeeded; text: "Bilgisayarı yeniden başlat"; onClicked: installer.reboot() }
             }
 
             Item { Layout.fillHeight: true }
