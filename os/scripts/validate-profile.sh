@@ -115,7 +115,14 @@ if [[ -f "${PROFILE_DIR}/profiledef.sh" ]]; then
     done
 
     if [[ -f "${PROFILE_DIR}/airootfs/etc/modprobe.d/rcan-nvidia.conf" ]] \
-       && grep -q '^options nvidia_drm modeset=1
+       && grep -qFx 'options nvidia_drm modeset=1' "${PROFILE_DIR}/airootfs/etc/modprobe.d/rcan-nvidia.conf"; then
+        pass "NVIDIA DRM KMS is configured conditionally through modprobe.d"
+    else
+        fail "conditional NVIDIA DRM KMS configuration is missing"
+    fi
+
+    case "$KPARAMS" in
+        *"lsm="*"yama"*) pass "kernel LSM list includes Yama" ;;
         *) fail "kernel LSM list is missing Yama (expected lsm=...yama...)" ;;
     esac
     case "$KPARAMS" in
