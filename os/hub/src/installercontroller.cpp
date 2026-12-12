@@ -36,8 +36,11 @@ void InstallerController::reboot()
 {
     if (!m_finished || !m_succeeded || running())
         return;
-    QProcess::startDetached(QStringLiteral("/usr/bin/systemctl"),
-                            {QStringLiteral("reboot")});
+    if (!QProcess::startDetached(QStringLiteral("/usr/bin/systemctl"),
+                                 {QStringLiteral("reboot")})) {
+        m_error = QStringLiteral("Yeniden başlatma komutu başlatılamadı. Kurulum tamamlandı; sistemi elle yeniden başlatabilirsin.");
+        emit errorChanged();
+    }
 }
 
 void InstallerController::appendOutput(const QString &text)
