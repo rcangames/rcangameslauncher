@@ -54,6 +54,6 @@ private:
     QVariantList m_providers;
     QVariantList m_games;
     QString m_status;
-    // connected state per provider
+    // Enabled state per provider (not an authenticated account session).
     QMap<QString, bool> m_enabled;
 };
