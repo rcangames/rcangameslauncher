@@ -3,6 +3,13 @@
 # This is only launched by the explicit live-media install boot entry.
 set -u
 
+# Keep the same native RCAN pointer artwork in the installer and the Hub.
+export XCURSOR_THEME="${RCAN_CURSOR_THEME:-RCAN-Cyan}"
+case "${RCAN_CURSOR_SIZE:-32}" in
+    32|48|64) export XCURSOR_SIZE="${RCAN_CURSOR_SIZE:-32}" ;;
+    *) export XCURSOR_SIZE=32 ;;
+esac
+
 if [[ -x /usr/local/bin/rcan-installer ]] && command -v gamescope >/dev/null 2>&1; then
     if gamescope -- /usr/local/bin/rcan-installer; then
         # The installer normally reboots after a successful installation.
