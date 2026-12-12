@@ -126,6 +126,7 @@ bash "${SCRIPT_DIR}/build-cursors.sh" \
 
 # ---- copy into the profile -------------------------------------------------
 install -Dm0755 "${STAGE_DIR}/usr/local/bin/rcan-hub"     "${AIROOTFS}/usr/local/bin/rcan-hub"
+install -Dm0755 "${STAGE_DIR}/usr/local/bin/rcan-installer" "${AIROOTFS}/usr/local/bin/rcan-installer"
 install -Dm0755 "${STAGE_DIR}/usr/local/lib/rcan/rcan-helper" "${AIROOTFS}/usr/local/lib/rcan/rcan-helper"
 
 install -d -m0755 "${AIROOTFS}/usr/local/share/rcan/hub"
