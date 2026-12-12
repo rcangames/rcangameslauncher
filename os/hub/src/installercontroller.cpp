@@ -60,6 +60,8 @@ void InstallerController::refreshDisks()
                 {QStringLiteral("--json"), QStringLiteral("--bytes"),
                  QStringLiteral("--output"), QStringLiteral("NAME,PATH,TYPE,SIZE,MODEL,TRAN,RM,MOUNTPOINTS")});
     if (!probe.waitForFinished(5000) || probe.exitCode() != 0) {
+        m_disks.clear();
+        emit disksChanged();
         m_error = QStringLiteral("Diskler okunamadı. lsblk çalıştırılamadı.");
         emit errorChanged();
         return;
