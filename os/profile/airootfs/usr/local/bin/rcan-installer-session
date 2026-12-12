@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# RCAN Games OS - graphical installer session with a text fallback.
+# This is only launched by the explicit live-media install boot entry.
+set -u
+
+if [[ -x /usr/local/bin/rcan-installer ]] && command -v gamescope >/dev/null 2>&1; then
+    printf '[rcan-installer-session] launching graphical installer\n'
+    if gamescope -- /usr/local/bin/rcan-installer; then
+        # The installer normally reboots after a successful installation.
+        # If it exits without rebooting, retain a usable maintenance path.
+        printf '\nGraphical installer exited. Falling back to the text installer console.\n'
+    else
+        status=$?
+        printf '\nGraphical installer could not start (exit %s). Falling back to the text installer console.\n' "$status"
+    fi
+else
+    printf '\nGraphical installer or gamescope is unavailable. Falling back to the text installer console.\n'
+fi
+
+exec /usr/bin/agetty --noclear --autologin root tty1 linux
