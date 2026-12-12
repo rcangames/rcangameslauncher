@@ -41,6 +41,5 @@ int main(int argc, char *argv[])
         qCritical("rcan-installer: failed to load Installer.qml");
         return 1;
     }
-    installer.refreshDisks();
     return app.exec();
 }
