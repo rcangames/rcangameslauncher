@@ -66,6 +66,20 @@ target_link_libraries(rcan-hub PRIVATE
 # passphrase to NetworkManager, and restarting greetd. Everything else is done
 # unprivileged. The helper validates every argument and checks the caller's uid.
 # ---------------------------------------------------------------------------
+add_executable(rcan-installer
+    src/installer_main.cpp
+    src/installercontroller.cpp
+)
+target_compile_definitions(rcan-installer PRIVATE
+    RCAN_VERSION="${PROJECT_VERSION}"
+)
+target_link_libraries(rcan-installer PRIVATE
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Qml
+    Qt6::Quick
+)
+
 add_executable(rcan-helper
     src/helper/main.cpp
     src/helper/helperservice.cpp
@@ -81,6 +95,7 @@ include(GNUInstallDirs)
 
 install(TARGETS rcan-hub RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(TARGETS rcan-helper RUNTIME DESTINATION lib/rcan)
+install(TARGETS rcan-installer RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY qml/ DESTINATION ${RCAN_QML_DIR}
         FILES_MATCHING PATTERN "*.qml" PATTERN "qmldir")
 
