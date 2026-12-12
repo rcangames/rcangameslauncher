@@ -670,12 +670,15 @@ else
     fail "installed boot entries are missing or not UUID-based"
 fi
 
-for entry in 04-rcan-games-os-install.conf; do
+for spec in '04-rcan-games-os-install.conf:rcan.install=1' \
+             '05-rcan-games-os-safe.conf:rcan.safe=1'; do
+    entry="${spec%%:*}"
+    flag="${spec#*:}"
     if [[ -f "${PROFILE_DIR}/efiboot/loader/entries/${entry}" ]] \
-       && grep -q 'rcan.install=1' "${PROFILE_DIR}/efiboot/loader/entries/${entry}"; then
-        pass "installer boot entry present: ${entry}"
+       && grep -qF "$flag" "${PROFILE_DIR}/efiboot/loader/entries/${entry}"; then
+        pass "special boot entry present: ${entry}"
     else
-        fail "installer boot entry missing: ${entry}"
+        fail "special boot entry missing or has wrong flag: ${entry}"
     fi
 done
 
