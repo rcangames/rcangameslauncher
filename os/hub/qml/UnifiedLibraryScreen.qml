@@ -1,7 +1,7 @@
 import QtQuick
 
-// Unified game library (Stage 2). Aggregates every connected provider.
-// Providers that are not connected show an empty state instead of fake data.
+// Unified game library (Stage 2). Aggregates providers enabled by the player.
+// Enabled means included in this view; it does NOT assert account authentication.
 Item {
     id: screen
 
@@ -36,7 +36,7 @@ Item {
 
     readonly property var providers: unified ? unified.providers : []
 
-    // Build a unified list from the connected providers (via unified backend).
+    // Build a unified list from enabled providers (via unified backend).
     readonly property var games: {
         if (unified) return unified.games
         return []
@@ -101,7 +101,7 @@ Item {
                     font.pixelSize: theme.smallSize
                 }
                 Text {
-                    text: "Sağlayıcı girişi istemcide yapılır. Enter: başlat • F / X: favori."
+                    text: "Etkin = kütüphanede göster. Hesap girişi mağaza istemcisinde yapılır ve burada doğrulanmaz."
                     color: theme.textFaint
                     font.family: theme.fontFamily
                     font.pixelSize: theme.hintSize
