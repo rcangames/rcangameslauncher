@@ -139,13 +139,18 @@ void GamepadRouter::pump()
                 closeGamepad();
             break;
         case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
-            handleButton(event.gbutton.button, true);
+            // Only the selected controller may drive the Hub. SDL can report
+            // events from every connected gamepad, while this router currently
+            // exposes one active device to the UI.
+            if (m_pad && event.gbutton.which == SDL_GetGamepadID(m_pad))
+                handleButton(event.gbutton.button, true);
             break;
         case SDL_EVENT_GAMEPAD_BUTTON_UP:
-            handleButton(event.gbutton.button, false);
+            if (m_pad && event.gbutton.which == SDL_GetGamepadID(m_pad))
+                handleButton(event.gbutton.button, false);
             break;
         case SDL_EVENT_GAMEPAD_AXIS_MOTION: {
-            if (!m_pad)
+            if (!m_pad || event.gaxis.which != SDL_GetGamepadID(m_pad))
                 break;
             const int horizontal = SDL_GetGamepadAxis(m_pad, SDL_GAMEPAD_AXIS_LEFTX);
             const int vertical = SDL_GetGamepadAxis(m_pad, SDL_GAMEPAD_AXIS_LEFTY);
