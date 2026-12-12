@@ -117,7 +117,6 @@ bool HelperService::validateConfig(const QVariantMap &config, QString *error) co
 
     static const QStringList appearances = {
         QStringLiteral("rcan"), QStringLiteral("black"), QStringLiteral("white")};
-    const int cursorSize = config.value(QStringLiteral("cursorSize"), 32).toInt();
     const QString appearance = config.value(QStringLiteral("appearance"),
                                              QStringLiteral("rcan")).toString();
     if (!appearances.contains(appearance)) {
@@ -146,6 +145,7 @@ QString HelperService::renderConfig(const QVariantMap &config) const
                                               QStringLiteral("RCAN-Cyan")).toString();
     const QString appearance = config.value(QStringLiteral("appearance"),
                                              QStringLiteral("rcan")).toString();
+    const int cursorSize = config.value(QStringLiteral("cursorSize"), 32).toInt();
 
     QString text;
     QTextStream out(&text);
