@@ -102,7 +102,7 @@ mkdir -p -- "$STAGE_DIR"
 
 DESTDIR="$STAGE_DIR" cmake --install "$BUILD_DIR" --strip
 
-for artifact in usr/local/bin/rcan-hub usr/local/lib/rcan/rcan-helper; do
+for artifact in usr/local/bin/rcan-hub usr/local/bin/rcan-installer usr/local/lib/rcan/rcan-helper; do
     [[ -x "${STAGE_DIR}/${artifact}" ]] || die "build produced no ${artifact}"
 done
 
@@ -173,7 +173,7 @@ done
 file "${AIROOTFS}/usr/local/bin/rcan-hub" | grep -q 'ELF 64-bit' \
     || die "rcan-hub is not a 64-bit ELF binary"
 
-log "installed: rcan-hub, rcan-helper, $(ls -1 "${AIROOTFS}/usr/local/share/rcan/hub" | wc -l) QML files, $(find "${AIROOTFS}/usr/local/share/rcan/logos" -maxdepth 1 -name '*.svg' | wc -l) platform logos"
+log "installed: rcan-hub, rcan-installer, rcan-helper, $(ls -1 "${AIROOTFS}/usr/local/share/rcan/hub" | wc -l) QML files, $(find "${AIROOTFS}/usr/local/share/rcan/logos" -maxdepth 1 -name '*.svg' | wc -l) platform logos"
 
 if command -v qmllint >/dev/null 2>&1; then
     if qmllint --help >/dev/null 2>&1; then
