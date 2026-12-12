@@ -48,7 +48,7 @@ bootstrap_tarball_compression=('zstd' '-c' '-T0' '--auto-threads=logical' '--lon
 # nvidia_drm.modeset=1          -> mandatory for gamescope on the NVIDIA
 #                                  proprietary/open driver.
 # nowatchdog                    -> no hardlockup detector threads, lower idle.
-kernel_params_x86_64="quiet loglevel=3 systemd.show_status=auto nowatchdog apparmor=1 security=apparmor lsm=landlock,lockdown,yaml,integrity,apparmor,bpf nvidia_drm.modeset=1 nvidia_drm.fbdev=1"
+kernel_params_x86_64="quiet loglevel=3 systemd.show_status=auto nowatchdog apparmor=1 security=apparmor lsm=landlock,lockdown,yama,integrity,apparmor,bpf nvidia_drm.modeset=1 nvidia_drm.fbdev=1"
 
 # File ownership/mode overrides applied to the airootfs tree after it has been
 # copied into the ISO root. Only paths that exist in this profile are listed:
