@@ -680,11 +680,14 @@ for unit in rcan-install-console.service rcan-safe-getty.service rcan-update-boo
     fi
 done
 
-if grep -q '!rcan.install' "${AIROOTFS}/etc/systemd/system/greetd.service.d/10-rcan.conf" \
-   && grep -q '!rcan.safe' "${AIROOTFS}/etc/systemd/system/greetd.service.d/10-rcan.conf"; then
-    pass "greetd is suppressed in installer and safe mode"
+GREETD_DROPIN="${AIROOTFS}/etc/systemd/system/greetd.service.d/10-rcan.conf"
+if grep -qFx 'ConditionKernelCommandLine=!rcan.recovery=1' "$GREETD_DROPIN" \
+   && grep -qFx 'ConditionKernelCommandLine=!rcan.dev.console=1' "$GREETD_DROPIN" \
+   && grep -qFx 'ConditionKernelCommandLine=!rcan.install=1' "$GREETD_DROPIN" \
+   && grep -qFx 'ConditionKernelCommandLine=!rcan.safe=1' "$GREETD_DROPIN"; then
+    pass "greetd excludes every explicit recovery, developer, installer and safe boot mode"
 else
-    fail "greetd boot-mode gates are incomplete"
+    fail "greetd boot-mode gates do not exactly match the kernel command-line flags"
 fi
 
 for script in build-iso.sh validate-profile.sh check-dependencies.sh clean-build.sh verify-iso.sh build-cursors.sh; do
