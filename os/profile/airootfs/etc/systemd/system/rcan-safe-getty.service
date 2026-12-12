@@ -1,16 +1,18 @@
 [Unit]
-Description=RCAN Games OS safe mode console (no gamescope, no Hub)
+Description=RCAN Games OS safe mode maintenance console (no gamescope, no Hub)
 Documentation=file:///usr/local/bin/rcan-recovery
-# Boot entry "Safe mode" adds rcan.safe=1. greetd is suppressed by its drop-in,
-# and this unit gives the operator a root login on tty1 to inspect the session
-# logs and start the session again when the graphics stack is the problem.
+# This unit is enabled only by the explicit rcan.safe=1 boot entry. The live
+# first-boot provisioning locks an empty root password, so a normal password
+# prompt would make this recovery path unusable on fresh media. Physical
+# selection of Safe mode therefore opens a local root maintenance console;
+# the normal gaming boot never enables this unit.
 ConditionKernelCommandLine=rcan.safe=1
 After=systemd-user-sessions.service local-fs.target
 Conflicts=greetd.service rcan-recovery-getty.service rcan-dev-console.service rcan-install-console.service
 
 [Service]
 Type=idle
-ExecStart=-/usr/bin/agetty --noclear --login-program /usr/bin/login tty1 linux
+ExecStart=-/usr/bin/agetty --noclear --autologin root tty1 linux
 Restart=always
 RestartSec=2
 TTYPath=/dev/tty1
