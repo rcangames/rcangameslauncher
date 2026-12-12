@@ -4,7 +4,6 @@
 set -u
 
 if [[ -x /usr/local/bin/rcan-installer ]] && command -v gamescope >/dev/null 2>&1; then
-    printf '[rcan-installer-session] launching graphical installer\n'
     if gamescope -- /usr/local/bin/rcan-installer; then
         # The installer normally reboots after a successful installation.
         # If it exits without rebooting, retain a usable maintenance path.
