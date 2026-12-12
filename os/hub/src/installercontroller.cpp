@@ -30,6 +30,14 @@ InstallerController::InstallerController(QObject *parent) : QObject(parent)
     });
 }
 
+void InstallerController::reboot()
+{
+    if (!m_finished || !m_succeeded || running())
+        return;
+    QProcess::startDetached(QStringLiteral("/usr/bin/systemctl"),
+                            {QStringLiteral("reboot")});
+}
+
 void InstallerController::appendOutput(const QString &text)
 {
     if (text.isEmpty())
