@@ -5,10 +5,16 @@
 #include <QUrl>
 #include <QDebug>
 
+#include <unistd.h>
+
 #include "installercontroller.h"
 
 int main(int argc, char *argv[])
 {
+    if (::geteuid() != 0) {
+        qCritical("rcan-installer must run as root from the live installer service");
+        return 1;
+    }
     qputenv("QT_ENABLE_HIGHDPI_SCALING", "0");
     if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM"))
         qputenv("QT_QPA_PLATFORM", "wayland;xcb");
