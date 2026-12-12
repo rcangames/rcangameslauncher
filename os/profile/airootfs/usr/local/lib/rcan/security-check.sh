@@ -296,8 +296,15 @@ main() {
     fi
 
     rcan_err "$RCAN_FAILURES security invariant(s) FAILED"
+
+    # Boot-time invocation is a reporting gate, not a boot gate. The systemd
+    # unit uses --write-state so a failed invariant is recorded for support
+    # and maintenance without marking the boot dependency failed. Interactive
+    # invocations (without --write-state) retain a non-zero status for scripts.
+    if (( WRITE_STATE )); then
+        return 0
+    fi
     return 1
 }
 
 main "$@"
-exit $?
