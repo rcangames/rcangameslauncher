@@ -24,6 +24,7 @@ public:
     bool succeeded() const { return m_succeeded; }
 
     Q_INVOKABLE void refreshDisks();
+    Q_INVOKABLE void reboot();
     Q_INVOKABLE void install(const QString &device, const QString &filesystem,
                              bool gamesPartition, const QString &swapMode,
                              const QString &hostName);
