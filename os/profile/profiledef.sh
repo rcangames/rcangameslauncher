@@ -90,6 +90,7 @@ file_permissions=(
   # Build artefacts from os/scripts/build-hub.sh (not tracked in git).
   ["/usr/local/bin/rcan-hub"]="0:0:755"
   ["/usr/local/bin/rcan-installer"]="0:0:755"
+  ["/usr/local/bin/rcan-installer-session"]="0:0:755"
   ["/usr/local/lib/rcan/rcan-helper"]="0:0:755"
   ["/usr/local/share/rcan/hub"]="0:0:755"
   ["/usr/local/share/rcan/logos"]="0:0:755"
