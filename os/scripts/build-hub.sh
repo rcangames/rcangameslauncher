@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# RCAN Games OS - build the Hub and its privileged helper (Module 3)
+# RCAN Games OS - build the Hub, graphical installer and privileged helper (Module 3)
 #
 # Compiles os/hub into the archiso profile so that mkarchiso packages prebuilt
 # binaries. Building on the host (instead of inside the ISO chroot) keeps gcc,
