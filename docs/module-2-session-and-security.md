@@ -149,7 +149,7 @@ kök imajı salt okunur, güncelleme yeni imaj + bootloader geçişi, geri dön�
 
 ## 7. AppArmor
 
-Kernel parametreleri: `apparmor=1 security=apparmor lsm=landlock,lockdown,yaml,integrity,apparmor,bpf`
+Kernel parametreleri: `apparmor=1 security=apparmor lsm=landlock,lockdown,yama,integrity,apparmor,bpf`
 (Arch çekirdeği AppArmor'ı `CONFIG_LSM` içinde taşımaz; bu parametreler zorunlu).
 
 Profil: `/etc/apparmor.d/rcan-hub`
