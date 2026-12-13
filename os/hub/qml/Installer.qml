@@ -41,7 +41,12 @@ Window {
 
     onEligibleDisksChanged: {
         diskIndex = 0
+        acknowledgeErase = false
     }
+    onDiskIndexChanged: acknowledgeErase = false
+    onFilesystemChanged: acknowledgeErase = false
+    onGamesPartitionChanged: acknowledgeErase = false
+    onSwapModeChanged: acknowledgeErase = false
 
     Rectangle {
         anchors.fill: parent
@@ -217,7 +222,11 @@ Window {
                 Button {
                     text: "Geri"
                     enabled: window.page > 0 && window.page < 3
-                    onClicked: window.page--
+                    onClicked: {
+                        if (window.page === 2)
+                            window.acknowledgeErase = false
+                        window.page--
+                    }
                 }
                 Item { Layout.fillWidth: true }
                 Button {
