@@ -56,7 +56,7 @@ else
 fi
 
 printf '\n== required tools ==\n'
-for tool in mkarchiso pacman makepkg rsync unsquashfs mksquashfs xorriso isoinfo sha256sum rsvg-convert xcursorgen; do
+for tool in mkarchiso pacman makepkg rsync unsquashfs mksquashfs xorriso isoinfo sha256sum rsvg-convert xcursorgen cmake pkg-config; do
     if command -v "$tool" >/dev/null 2>&1; then
         pass "$tool: $(command -v "$tool")"
     else
@@ -71,8 +71,30 @@ for tool in mkarchiso pacman makepkg rsync unsquashfs mksquashfs xorriso isoinfo
     fi
 done
 
+printf '\n== Hub build dependencies ==\n'
+if command -v ninja >/dev/null 2>&1 || command -v make >/dev/null 2>&1; then
+    pass "a CMake build backend is available (Ninja or Make)"
+else
+    fail "neither ninja nor make is installed (required by build-hub.sh)"
+fi
+
+if command -v pkg-config >/dev/null 2>&1; then
+    if pkg-config --exists sdl3; then
+        pass "SDL3 development metadata is available"
+    else
+        fail "SDL3 development files missing (pacman -S sdl3)"
+    fi
+    if pkg-config --exists Qt6Core Qt6Gui Qt6Qml Qt6Quick Qt6DBus; then
+        pass "Qt 6 Core/Gui/Qml/Quick/DBus development modules are available"
+    elif [[ -f /usr/lib/cmake/Qt6/Qt6Config.cmake || -f /usr/lib64/cmake/Qt6/Qt6Config.cmake ]]; then
+        pass "Qt 6 CMake package configuration is available"
+    else
+        fail "Qt 6 development modules missing (pacman -S qt6-base qt6-declarative)"
+    fi
+fi
+
 printf '\n== optional tools ==\n'
-for tool in qemu-system-x86_64 shellcheck qmllint cmake ninja; do
+for tool in qemu-system-x86_64 shellcheck qmllint ninja; do
     if command -v "$tool" >/dev/null 2>&1; then
         pass "$tool: $(command -v "$tool")"
     else
