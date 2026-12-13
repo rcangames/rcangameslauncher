@@ -18,7 +18,7 @@ Window {
     property bool gamesPartition: false
     property string hostName: "rcan-games"
     property bool acknowledgeErase: false
-    readonly property int minimumDiskGiB: (gamesPartition ? 98 : 33) + (swapMode === "partition" ? 8 : 0)
+    readonly property int minimumDiskGiB: (gamesPartition ? 98 : 34) + (swapMode === "partition" ? 8 : 0)
     readonly property var eligibleDisks: installer.disks.filter(function(disk) {
         return Number(disk.sizeBytes) >= minimumDiskGiB * 1024 * 1024 * 1024
     })
