@@ -54,14 +54,13 @@ makine açılmaz hale gelebilirdi.
 
 Canlı ISO'daki **Install to disk** girdisi `rcan-installer` uygulamasını
 Gamescope içinde açar. Sihirbaz diskleri `lsblk` ile listeler; Btrfs/Ext4,
-oyun bölümü, swap ve makine adı seçeneklerini sunar. Son onay ekranında hedef
+oyun bölümü, swap ve makine adı seçeneklerini sunar. Ayrı oyun bölümü seçilirse 64 GiB kök + en az 32 GiB oyun alanı + EFI için toplam en az 98 GiB gerekir; 8 GiB swap bölümü seçimi bu eşiği 106 GiB yapar. Son onay ekranında hedef
 disk ve tüm verilerin silineceği açıkça gösterilir.
 
 Arayüz ayrı bir bölümleme motoru değildir: root yetkisiyle mevcut
 `rcan-install` betiğini çağırır. Böylece GUI ve CLI aynı disk güvenlik
 kontrollerini, UEFI kurulum yolunu ve hata yönetimini kullanır. Gamescope veya
-grafik arayüz açılamazsa `rcan-installer-session` metin tabanlı root kurulum
-konsoluna geri döner.
+grafik arayüz açılamazsa `rcan-installer-session` root bakım kabuğuna geri döner; buradan `rcan-install list` ile diskler görüntülenebilir ve `rcan-install --disk /dev/DEVICE` ile CLI kurulumu başlatılabilir.
 
 Grafik kurulum süreci TTY üzerinden parola istemez; bu nedenle kurulum
 sonrasında root hesabı kilitli kalır. Recovery konsoluna parola ile erişmek
@@ -92,7 +91,7 @@ rcan-install --disk /dev/sda --games --swap partition
 | 1 | ESP | 1 GiB | FAT32, `esp` bayrağı |
 | 2 | swap (isteğe bağlı) | 8 GiB | swap |
 | 3 | root | 64 GiB (`--games`) veya kalan | btrfs / ext4 |
-| 4 | games (isteğe bağlı) | kalan | btrfs / ext4 |
+| 4 | games (isteğe bağlı) | kalan (en az 32 GiB hedeflenir) | btrfs / ext4 |
 
 btrfs alt birimleri: `@`, `@home`, `@log`, `@snapshots`; `compress=zstd:1`.
 ext4 seçilirse tek kök bölümü kullanılır.
