@@ -114,12 +114,13 @@ rcan_install_refuse_device "$DISK" "$LIVE_MEDIA" || exit 1
 
 # Refuse partitions, loop devices and undersized disks before wipefs/parted.
 # The previous flow could erase a disk and only then discover that the fixed
-# fixed 64-GiB root partition and a useful games partition did not fit.
+# 64-GiB root partition and a useful games partition did not fit.
 DISK_TYPE="$(lsblk -dnro TYPE -- "$DISK" 2>/dev/null || true)"
 [[ "$DISK_TYPE" == "disk" ]] || die "$DISK must be a whole disk (detected type: ${DISK_TYPE:-unknown})"
 DISK_BYTES="$(lsblk -dnro SIZE --bytes -- "$DISK" 2>/dev/null || true)"
 [[ "$DISK_BYTES" =~ ^[0-9]+$ ]] || die "cannot determine the capacity of $DISK"
-MIN_GIB=32
+MIN_GIB=33
+# The 1-GiB EFI partition leaves at least 32 GiB for the root filesystem.
 # --games reserves 64 GiB for root plus at least 32 GiB for game data,
 # in addition to the 1-GiB EFI partition (rounded up to 98 GiB total).
 (( USE_GAMES )) && MIN_GIB=98
