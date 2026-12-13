@@ -18,6 +18,11 @@ InstallerController::InstallerController(QObject *parent) : QObject(parent)
     connect(&m_process, &QProcess::stateChanged, this, [this] {
         emit runningChanged();
     });
+    connect(&m_process, &QProcess::errorOccurred, this,
+            [this](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart)
+            setFailure(QStringLiteral("Kurulum programı başlatılamadı."));
+    });
     connect(&m_process, qOverload<int, QProcess::ExitStatus>(&QProcess::finished),
             this, [this](int code, QProcess::ExitStatus status) {
         appendOutput(QString::fromLocal8Bit(m_process.readAllStandardOutput()));
@@ -162,15 +167,8 @@ void InstallerController::install(const QString &device, const QString &filesyst
         args.append(QStringLiteral("--games"));
     m_process.setProgram(QStringLiteral("/usr/local/bin/rcan-install"));
     m_process.setArguments(args);
+    // Start asynchronously; FailedToStart is handled by errorOccurred above.
+    // This keeps the GUI responsive and avoids treating a slow process start
+    // as a failed install while the destructive backend may already be active.
     m_process.start();
-    if (!m_process.waitForStarted(5000)) {
-        // A timeout can leave QProcess in Starting state. Stop it before
-        // reporting failure so the UI can never say "failed" while a delayed
-        // installer process continues toward destructive disk operations.
-        if (m_process.state() != QProcess::NotRunning) {
-            m_process.kill();
-            m_process.waitForFinished(3000);
-        }
-        setFailure(QStringLiteral("Kurulum programı başlatılamadı."));
-    }
 }
