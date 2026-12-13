@@ -164,6 +164,13 @@ void InstallerController::install(const QString &device, const QString &filesyst
     m_process.setArguments(args);
     m_process.start();
     if (!m_process.waitForStarted(5000)) {
+        // A timeout can leave QProcess in Starting state. Stop it before
+        // reporting failure so the UI can never say "failed" while a delayed
+        // installer process continues toward destructive disk operations.
+        if (m_process.state() != QProcess::NotRunning) {
+            m_process.kill();
+            m_process.waitForFinished(3000);
+        }
         setFailure(QStringLiteral("Kurulum programı başlatılamadı."));
     }
 }
