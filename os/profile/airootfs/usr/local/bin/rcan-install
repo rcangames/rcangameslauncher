@@ -119,8 +119,8 @@ DISK_TYPE="$(lsblk -dnro TYPE -- "$DISK" 2>/dev/null || true)"
 [[ "$DISK_TYPE" == "disk" ]] || die "$DISK must be a whole disk (detected type: ${DISK_TYPE:-unknown})"
 DISK_BYTES="$(lsblk -dnro SIZE --bytes -- "$DISK" 2>/dev/null || true)"
 [[ "$DISK_BYTES" =~ ^[0-9]+$ ]] || die "cannot determine the capacity of $DISK"
-MIN_GIB=33
-# The 1-GiB EFI partition leaves at least 32 GiB for the root filesystem.
+MIN_GIB=34
+# The 1-GiB EFI partition plus partition alignment leaves at least 32 GiB for root.
 # --games reserves 64 GiB for root plus at least 32 GiB for game data,
 # in addition to the 1-GiB EFI partition (rounded up to 98 GiB total).
 (( USE_GAMES )) && MIN_GIB=98
