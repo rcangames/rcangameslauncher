@@ -177,6 +177,8 @@ done
 # ---- verify ----------------------------------------------------------------
 file "${AIROOTFS}/usr/local/bin/rcan-hub" | grep -q 'ELF 64-bit' \
     || die "rcan-hub is not a 64-bit ELF binary"
+file "${AIROOTFS}/usr/local/bin/rcan-installer" | grep -q 'ELF 64-bit' \
+    || die "rcan-installer is not a 64-bit ELF binary"
 
 log "installed: rcan-hub, rcan-installer, rcan-helper, $(ls -1 "${AIROOTFS}/usr/local/share/rcan/hub" | wc -l) QML files, $(find "${AIROOTFS}/usr/local/share/rcan/logos" -maxdepth 1 -name '*.svg' | wc -l) platform logos"
 
