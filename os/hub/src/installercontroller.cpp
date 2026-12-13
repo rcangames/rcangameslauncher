@@ -43,6 +43,15 @@ void InstallerController::reboot()
     }
 }
 
+void InstallerController::setFailure(const QString &message)
+{
+    m_error = message;
+    m_succeeded = false;
+    m_finished = true;
+    emit errorChanged();
+    emit finishedChanged();
+}
+
 void InstallerController::appendOutput(const QString &text)
 {
     if (text.isEmpty())
@@ -108,8 +117,7 @@ void InstallerController::install(const QString &device, const QString &filesyst
         return;
     if (!device.startsWith(QLatin1String("/dev/"))
         || device.contains(QLatin1Char(' '))) {
-        m_error = QStringLiteral("Geçersiz disk seçimi.");
-        emit errorChanged();
+        setFailure(QStringLiteral("Geçersiz disk seçimi."));
         return;
     }
 
@@ -118,26 +126,22 @@ void InstallerController::install(const QString &device, const QString &filesyst
         return entry.toMap().value(QStringLiteral("path")).toString() == device;
     });
     if (!listedDisk) {
-        m_error = QStringLiteral("Seçilen disk listelenen fiziksel diskler arasında değil. Diskleri yeniden tara.");
-        emit errorChanged();
+        setFailure(QStringLiteral("Seçilen disk listelenen fiziksel diskler arasında değil. Diskleri yeniden tara."));
         return;
     }
     if (filesystem != QLatin1String("btrfs") && filesystem != QLatin1String("ext4")) {
-        m_error = QStringLiteral("Dosya sistemi seçimi geçersiz.");
-        emit errorChanged();
+        setFailure(QStringLiteral("Dosya sistemi seçimi geçersiz."));
         return;
     }
     if (swapMode != QLatin1String("zram") && swapMode != QLatin1String("partition")
         && swapMode != QLatin1String("none")) {
-        m_error = QStringLiteral("Swap seçimi geçersiz.");
-        emit errorChanged();
+        setFailure(QStringLiteral("Swap seçimi geçersiz."));
         return;
     }
     static const QRegularExpression hostPattern(
         QStringLiteral("^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$"));
     if (!hostPattern.match(hostName).hasMatch()) {
-        m_error = QStringLiteral("Bilgisayar adı 1-32 karakter, küçük harf/rakam ve tire içermeli.");
-        emit errorChanged();
+        setFailure(QStringLiteral("Bilgisayar adı 1-32 karakter, küçük harf/rakam ve tire içermeli."));
         return;
     }
 
@@ -160,9 +164,6 @@ void InstallerController::install(const QString &device, const QString &filesyst
     m_process.setArguments(args);
     m_process.start();
     if (!m_process.waitForStarted(5000)) {
-        m_error = QStringLiteral("Kurulum programı başlatılamadı.");
-        m_finished = true;
-        emit errorChanged();
-        emit finishedChanged();
+        setFailure(QStringLiteral("Kurulum programı başlatılamadı."));
     }
 }
