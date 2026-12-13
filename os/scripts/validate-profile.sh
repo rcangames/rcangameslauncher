@@ -635,7 +635,7 @@ else
 fi
 
 if grep -q 'DISK_TYPE=.*lsblk' "${AIROOTFS}/usr/local/bin/rcan-install" \
-   && grep -q 'MIN_GIB=32' "${AIROOTFS}/usr/local/bin/rcan-install" \
+   && grep -q 'MIN_GIB=33' "${AIROOTFS}/usr/local/bin/rcan-install" \
    && grep -q 'MIN_GIB=98' "${AIROOTFS}/usr/local/bin/rcan-install" \
    && grep -q 'whole disk' "${AIROOTFS}/usr/local/bin/rcan-install"; then
     pass "installer validates whole-disk target type and minimum capacity before erasing"
@@ -1946,7 +1946,7 @@ else
 fi
 
 if grep -q 'DISK_TYPE=.*lsblk' "${AIROOTFS}/usr/local/bin/rcan-install" \
-   && grep -q 'MIN_GIB=32' "${AIROOTFS}/usr/local/bin/rcan-install" \
+   && grep -q 'MIN_GIB=33' "${AIROOTFS}/usr/local/bin/rcan-install" \
    && grep -q 'MIN_GIB=98' "${AIROOTFS}/usr/local/bin/rcan-install" \
    && grep -q 'whole disk' "${AIROOTFS}/usr/local/bin/rcan-install"; then
     pass "installer validates whole-disk target type and minimum capacity before erasing"
