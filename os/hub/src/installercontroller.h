@@ -38,6 +38,7 @@ signals:
 
 private:
     void appendOutput(const QString &text);
+    void setFailure(const QString &message);
     QVariantList m_disks;
     QProcess m_process;
     QString m_output;
