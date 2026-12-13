@@ -30,6 +30,7 @@ int main(int argc, char *argv[])
     QSurfaceFormat::setDefaultFormat(format);
 
     InstallerController installer;
+    installer.refreshDisks();
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("installer"), &installer);
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
