@@ -10,6 +10,7 @@
 #
 # Output (git-ignored build artifacts inside the profile):
 #   os/profile/airootfs/usr/local/bin/rcan-hub
+#   os/profile/airootfs/usr/local/bin/rcan-installer
 #   os/profile/airootfs/usr/local/lib/rcan/rcan-helper
 #   os/profile/airootfs/usr/local/share/rcan/hub/*.qml
 
