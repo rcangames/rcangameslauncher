@@ -94,7 +94,7 @@ if command -v pkg-config >/dev/null 2>&1; then
 fi
 
 printf '\n== optional tools ==\n'
-for tool in qemu-system-x86_64 shellcheck qmllint ninja; do
+for tool in qemu-system-x86_64 shellcheck qmllint; do
     if command -v "$tool" >/dev/null 2>&1; then
         pass "$tool: $(command -v "$tool")"
     else
