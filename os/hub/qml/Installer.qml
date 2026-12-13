@@ -18,7 +18,7 @@ Window {
     property bool gamesPartition: false
     property string hostName: "rcan-games"
     property bool acknowledgeErase: false
-    readonly property int minimumDiskGiB: (gamesPartition ? 80 : 32) + (swapMode === "partition" ? 8 : 0)
+    readonly property int minimumDiskGiB: (gamesPartition ? 98 : 32) + (swapMode === "partition" ? 8 : 0)
     readonly property var eligibleDisks: installer.disks.filter(function(disk) {
         return Number(disk.sizeBytes) >= minimumDiskGiB * 1024 * 1024 * 1024
     })
@@ -40,8 +40,7 @@ Window {
     }
 
     onEligibleDisksChanged: {
-        if (diskIndex >= eligibleDisks.length)
-            diskIndex = 0
+        diskIndex = 0
     }
 
     Rectangle {
@@ -150,7 +149,7 @@ Window {
                     RadioButton { text: "Btrfs (önerilen)"; checked: window.filesystem === "btrfs"; onClicked: window.filesystem = "btrfs" }
                     RadioButton { text: "Ext4"; checked: window.filesystem === "ext4"; onClicked: window.filesystem = "ext4" }
                 }
-                CheckBox { text: "Oyunlar için ayrı bölüm oluştur (en az 80 GiB disk)"; checked: window.gamesPartition; onToggled: window.gamesPartition = checked }
+                CheckBox { text: "Oyunlar için ayrı bölüm oluştur (en az 98 GiB disk; oyunlara en az 32 GiB)"; checked: window.gamesPartition; onToggled: window.gamesPartition = checked }
                 Text { text: "Swap"; color: "white"; font.pixelSize: 18; font.bold: true }
                 ComboBox {
                     Layout.preferredWidth: 360
