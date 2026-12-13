@@ -212,6 +212,21 @@ Window {
                     font.pixelSize: 15
                 }
                 Text { text: installer.error; color: window.red; wrapMode: Text.WordWrap }
+                RowLayout {
+                    visible: installer.finished && !installer.succeeded
+                    Button {
+                        text: "Ayarlara dön"
+                        onClicked: {
+                            window.acknowledgeErase = false
+                            window.page = 1
+                        }
+                    }
+                    Button {
+                        text: "Aynı ayarlarla yeniden dene"
+                        onClicked: installer.install(window.selectedDisk(), window.filesystem,
+                                                     window.gamesPartition, window.swapMode, window.hostName)
+                    }
+                }
                 Button { visible: installer.finished && installer.succeeded; text: "USB'yi çıkar ve yeniden başlat"; onClicked: installer.reboot() }
             }
 
@@ -230,7 +245,8 @@ Window {
                 }
                 Item { Layout.fillWidth: true }
                 Button {
-                    text: window.page === 2 ? "Diski sil ve kur" : window.page === 3 ? "Kapat" : "Devam et"
+                    visible: window.page !== 3
+                    text: window.page === 2 ? "Diski sil ve kur" : "Devam et"
                     highlighted: true
                     enabled: window.page === 0
                             || (window.page === 1 && window.selectedDisk().length > 0)
