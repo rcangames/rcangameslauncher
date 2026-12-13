@@ -54,7 +54,7 @@ makine açılmaz hale gelebilirdi.
 
 Canlı ISO'daki **Install to disk** girdisi `rcan-installer` uygulamasını
 Gamescope içinde açar. Sihirbaz diskleri `lsblk` ile listeler; Btrfs/Ext4,
-oyun bölümü, swap ve makine adı seçeneklerini sunar. Ayrı oyun bölümü seçilirse 64 GiB kök + en az 32 GiB oyun alanı + EFI için toplam en az 98 GiB gerekir; 8 GiB swap bölümü seçimi bu eşiği 106 GiB yapar. Son onay ekranında hedef
+oyun bölümü, swap ve makine adı seçeneklerini sunar. Standart kurulumda 1 GiB EFI alanından sonra kök sisteme en az 32 GiB kalması için toplam disk en az 33 GiB olmalıdır; 8 GiB swap bölümü bu eşiği 41 GiB yapar. Ayrı oyun bölümü seçilirse 64 GiB kök + en az 32 GiB oyun alanı + EFI için toplam en az 98 GiB gerekir; 8 GiB swap bölümü seçimi bu eşiği 106 GiB yapar. Son onay ekranında hedef
 disk ve tüm verilerin silineceği açıkça gösterilir.
 
 Arayüz ayrı bir bölümleme motoru değildir: root yetkisiyle mevcut
