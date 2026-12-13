@@ -14,13 +14,14 @@ if [[ -x /usr/local/bin/rcan-installer ]] && command -v gamescope >/dev/null 2>&
     if gamescope -- /usr/local/bin/rcan-installer; then
         # The installer normally reboots after a successful installation.
         # If it exits without rebooting, retain a usable maintenance path.
-        printf '\nGraphical installer exited. Falling back to the text installer console.\n'
+        printf '\nGraphical installer exited. Falling back to the root maintenance console.\n'
     else
         status=$?
-        printf '\nGraphical installer could not start (exit %s). Falling back to the text installer console.\n' "$status"
+        printf '\nGraphical installer could not start (exit %s). Falling back to the root maintenance console.\n' "$status"
     fi
 else
-    printf '\nGraphical installer or gamescope is unavailable. Falling back to the text installer console.\n'
+    printf '\nGraphical installer or gamescope is unavailable. Falling back to the root maintenance console.\n'
 fi
 
+printf 'List disks with: rcan-install list\\nStart installation with: rcan-install --disk /dev/DEVICE\\n\\n'
 exec /usr/bin/agetty --noclear --autologin root tty1 linux
