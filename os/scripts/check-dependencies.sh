@@ -98,7 +98,11 @@ for tool in qemu-system-x86_64 shellcheck qmllint; do
     if command -v "$tool" >/dev/null 2>&1; then
         pass "$tool: $(command -v "$tool")"
     else
-        warn "$tool missing (needed for tests or the Hub build)"
+        case "$tool" in
+            qmllint) warn "$tool missing (QML syntax checks will be skipped by build-hub.sh)" ;;
+            qemu-system-x86_64) warn "$tool missing (virtual-machine boot tests cannot run)" ;;
+            shellcheck) warn "$tool missing (shell static analysis is unavailable)" ;;
+        esac
     fi
 done
 
