@@ -183,9 +183,13 @@ file "${AIROOTFS}/usr/local/bin/rcan-installer" | grep -q 'ELF 64-bit' \
 log "installed: rcan-hub, rcan-installer, rcan-helper, $(ls -1 "${AIROOTFS}/usr/local/share/rcan/hub" | wc -l) QML files, $(find "${AIROOTFS}/usr/local/share/rcan/logos" -maxdepth 1 -name '*.svg' | wc -l) platform logos"
 
 if command -v qmllint >/dev/null 2>&1; then
-    if qmllint --help >/dev/null 2>&1; then
-        log "qmllint available for a manual pass: qmllint ${AIROOTFS}/usr/local/share/rcan/hub/*.qml"
-    fi
+    log "validating staged QML files with qmllint"
+    for qml in "${AIROOTFS}/usr/local/share/rcan/hub/"*.qml; do
+        [[ -f "$qml" ]] || continue
+        qmllint "$qml" || die "QML validation failed: $qml"
+    done
+else
+    warn "qmllint is not installed; QML syntax validation was skipped"
 fi
 
 log "done"
